@@ -77,7 +77,7 @@ and the JS tests skip with a message without it. The suite must never depend on 
 
 ## State as of 24 Sep 2026
 
-**Built and committed, 578 tests passing** (`python -m unittest discover -s tests`): `store.py` (the journal, defensive
+**Built and committed, 595 tests passing** (`python -m unittest discover -s tests`): `store.py` (the journal, defensive
 reader, index keyed by path/size/mtime), `docs/core.js` (shared logic; `test_core.py` runs the
 whole fixture under Node), `app.py` (every §6.1 route, the debounced `Rollup` worker: startup,
 20 s after an API write, and a 60 s scan for files the phones dropped through OneDrive),
@@ -235,3 +235,11 @@ found nothing and every launch opened another window. Pages beat with their own 
 `launch.page_owner` lets one hold the app (claim to take over; goodbye or 75 s of silence frees
 it); the others show a cover and skip the poll. A page showing "closed" never beats again, so
 after an update it cannot win the app from the fresh window.
+
+**23 Nov 2026 — tummy time (抬头).** A new type `tummy`, data `{"minutes": number|null}`: fixture
+first, `store.py`, `docs/core.js` (`docs/sw.js` v11), describe "Tummy time 15 min" in all three.
+Workbook sheet **Tummy** (after Growth) and Daily `tummy_min` (`rollup.tummy_minutes`, beside
+`totals()`, which stays Core's shape). PC: More ▾ → Tummy time (minutes + 5–30 chips), the
+Trends card *Tummy time per day* and a *Tummy min* column. iPhone: … → 抬头, `AppModel.logTummy`,
+`DayStat.tummyMin`, a bar chart on Trends → Feeding. The PC exe must be rebuilt before a phone
+logs one, as for `washed`.

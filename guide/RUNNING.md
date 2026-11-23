@@ -67,8 +67,8 @@ label. The **Settings** tab carries a small number while anything is under Needs
 
 | Screen | What it is for |
 |---|---|
-| **Today** | The entry screen. At the top, the *Now* panel: **Last feed** and **Last diaper** tiles with "45 m ago", a sleep that is running with a live clock and **Stop**, the usual gap ("Usually every 2 h 40 m · next around 14:20"), and today's totals against the pediatrician's targets when you have set them. Below it the day sheet in the hospital's layout — **Feeding** on the left, **Diapers** on the right, **Other** underneath for sleeps, pumps, weights, health and notes — with **‹ prev** / **next ›** to walk through the days. Then the log buttons: **Feed**, **Wet** / **Dirty** / **Both**, **Sleep**, **Pump**, **Weight**, **More ▾** (Health, Note), and **Catch up** for a paper slip. |
-| **Trends** | **Last 14 days**: one row per day with feeds, bottle, breast minutes, wet, dirty, sleeps, pumps; a number under its target is marked. Clicking a row opens that day on Today. Below it the **24-hour rhythm** chart, **Last 7 days** or **Last 14 days** (the switch beside its title; this PC remembers the choice), the oldest day at the top and today at the bottom: feeds as bars by start time (longer bar, longer breast feed), wet and dirty as dots, the night hours shaded, and a dashed line at the time now down every row, so what usually comes next is just to its right. The iPhone's rhythm (Trends → Feeding) has the same order and line and follows the 7/14-day switch at the top of that page. |
+| **Today** | The entry screen. At the top, the *Now* panel: **Last feed** and **Last diaper** tiles with "45 m ago", a sleep that is running with a live clock and **Stop**, the usual gap ("Usually every 2 h 40 m · next around 14:20"), and today's totals against the pediatrician's targets when you have set them. Below it the day sheet in the hospital's layout — **Feeding** on the left, **Diapers** on the right, **Other** underneath for sleeps, pumps, weights, tummy time, health and notes — with **‹ prev** / **next ›** to walk through the days. Then the log buttons: **Feed**, **Wet** / **Dirty** / **Both**, **Sleep**, **Pump**, **Weight**, **More ▾** (Tummy time, Health, Note), and **Catch up** for a paper slip. |
+| **Trends** | Above the table, **Tummy time per day**: a bar for each of the last 14 days, the day's tummy-time entries added up in minutes. **Last 14 days**: one row per day with feeds, bottle, breast minutes, wet, dirty, sleeps, pumps and tummy minutes; a number under its target is marked. Clicking a row opens that day on Today. Below it the **24-hour rhythm** chart, **Last 7 days** or **Last 14 days** (the switch beside its title; this PC remembers the choice), the oldest day at the top and today at the bottom: feeds as bars by start time (longer bar, longer breast feed), wet and dirty as dots, the night hours shaded, and a dashed line at the time now down every row, so what usually comes next is just to its right. The iPhone's rhythm (Trends → Feeding) has the same order and line and follows the 7/14-day switch at the top of that page. |
 | **Growth** | **Weight for age** on top: the child's weights on China's growth curves (see *The weight-for-age chart* below). Under it every weight, length and head measurement, with the change from birth weight and since the last one, the age, and each weight's percentile and rating. **Add weight** at the top right. Birth weight and sex come from Settings → Child. |
 | **Health** | Medicines and temperatures. Each medicine shows *last given 5 h ago*, which is the question you actually have at 2 a.m. Vitamin D is a medicine named `Vitamin D`. |
 | **Reports** | **Print day sheet** for a chosen day, **Save day sheet** (writes it into Yisen File), **Print daily totals** for a date range, and **Rebuild Baby Log.xlsx**. It also shows where the journal and the output folder are. |
@@ -103,6 +103,11 @@ label. The **Settings** tab carries a small number while anything is under Needs
   reads **Sleeping…** and opens it so you can **Stop now**. A sleep nobody stopped is *not*
   stopped for you: after six hours the card says *forgot to stop it?* with **Set end time**.
 - **Weight**, **Pump**, **More ▾ → Health / Note** open the plain editor for that type.
+- **More ▾ → Tummy time** (抬头) logs tummy time: **Start** is when it happened, **Minutes** how
+  long — type it or tap **5 min · 10 min · 15 min · 20 min · 30 min**. It shows under **Other**
+  on the day sheet; Trends draws **Tummy time per day** (each day's entries added up, last 14
+  days) and has a **Tummy min** column, and `Baby Log.xlsx` has a **Tummy** sheet and a
+  `tummy_min` column on **Daily**.
 - **Catch up** (beside the log buttons) is for the paper slips written when no phone was to hand.
   Pick the date, then work down the slip: type a time, tap an amount (a feed) or **Wet · Dirty ·
   Both** (a diaper) — each tap saves that entry straight away and lists it underneath, and only
@@ -239,7 +244,7 @@ minute or so later).
   Never edited, only added to. Leave it alone; there is nothing in it to read by hand.
 - **The readable spreadsheet** → `C:\Users\<you>\OneDrive\文档\Yisen File\Baby Log.xlsx`, rebuilt
   from the journal by the PC: sheets **Feeds**, **Diapers**, **Sleep**, **Pumping**, **Growth**,
-  **Health**, **Notes**, **Daily** (one row per day, every day from the first entry to today)
+  **Tummy**, **Health**, **Notes**, **Daily** (one row per day, every day from the first entry to today)
   and **About**. The PC rebuilds it when it starts, twenty seconds after anything you change on
   the PC, and within a minute of a phone's entries arriving through OneDrive.
 

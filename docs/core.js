@@ -14,7 +14,7 @@ const Core = (() => {
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   const OZ_ML = 29.5735;
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
-  const TYPES = ["feed", "diaper", "sleep", "pump", "growth", "health", "note"];
+  const TYPES = ["feed", "diaper", "sleep", "pump", "growth", "health", "note", "tummy"];
   const ENUMS = {
     bottle_kind: ["formula", "breast_milk"],
     side: ["left", "right"],
@@ -39,6 +39,7 @@ const Core = (() => {
     growth: { weight_g: null, length_cm: null, head_cm: null },
     health: { temp_c: null, medicine: null, dose: null, symptom: null },
     note: { milestone: false },
+    tummy: { minutes: null },
   };
   // What each key may hold. "num" is null or a finite number >= 0; the three compound kinds
   // (breast, bottles, the timers) have their own checks below.
@@ -51,6 +52,7 @@ const Core = (() => {
     growth: { weight_g: "num", length_cm: "num", head_cm: "num" },
     health: { temp_c: "num", medicine: "str", dose: "str", symptom: "str" },
     note: { milestone: "bool" },
+    tummy: { minutes: "num" },
   };
   const BREAST = { left_s: "num", right_s: "num", total_s: "num", last_side: "enum:side", approx: "bool" };
 
@@ -529,6 +531,8 @@ const Core = (() => {
       }
       case "note":
         return data.milestone ? "Milestone" : "Note";
+      case "tummy":
+        return data.minutes != null ? `Tummy time ${data.minutes} min` : "Tummy time";
       default:
         return String((ev && ev.type) || "Entry");
     }

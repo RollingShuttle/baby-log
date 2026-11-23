@@ -174,7 +174,7 @@ preserved by readers.
   on revision 1). `device`, `entered_from`, `edited_by` and `created_at` are re-stamped on every
   revision. `device` is `pc` on the PC, `d-<rand4>` on a phone (minted once, kept in settings),
   `paper` for the import. `entered_from` is `pc`, `phone` or `paper`.
-- `type` is one of `feed diaper sleep pump growth health note`. A revision may change `type` (the
+- `type` is one of `feed diaper sleep pump growth health note tummy`. A revision may change `type` (the
   editor's **Change type…**) and `child_id`; `data` is then validated against the new type.
 
 `data` per type — every key always present (see `Core.defaults(type)` / `store.DEFAULTS` below):
@@ -186,6 +186,7 @@ preserved by readers.
 | `sleep` | `{"where": string\|null, "timer": {"running": true} \| null}` |
 | `pump` | `{"left_ml": number\|null, "right_ml": number\|null, "minutes": number\|null}` |
 | `growth` | `{"weight_g": number\|null, "length_cm": number\|null, "head_cm": number\|null}` |
+| `tummy` | `{"minutes": number\|null}` — tummy time (抬头, added 23 Nov 2026): `time` is when it happened, `minutes` how long; no `end`. A day's tummy time is the sum of its entries' minutes (null counts 0), by the entry's local date |
 | `health` | `{"temp_c": number\|null, "medicine": string\|null, "dose": string\|null, "symptom": string\|null}` — vitamin D is a medicine named `Vitamin D`. |
 | `note` | `{"milestone": bool}` |
 
@@ -738,9 +739,10 @@ than aborting.
 (`date time end logged_by breast_min left_min right_min bottle_ml formula formula_ml breast_milk_ml made_ml
 leftover_ml note event_id` — `formula` is the portions' distinct formula names joined with ` + `), `Diapers` (`date time logged_by wet dirty color texture size rash
 blowout washed note event_id`), `Sleep` (`date start end minutes where logged_by note event_id`),
-`Pumping`, `Growth`, `Health`, `Notes`, and `Daily` (`date feeds bottle_ml breast_min wet dirty
-sleeps sleep_min pumps pump_ml`) — one row for every local date from the first event to today,
-zeros when empty; `*_min` columns are `round(seconds / 60, 1)`.
+`Pumping`, `Growth`, `Tummy` (`date time logged_by minutes note event_id`), `Health`, `Notes`, and
+`Daily` (`date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min`) —
+one row for every local date from the first event to today, zeros when empty; `*_min` columns are
+`round(seconds / 60, 1)`, except `tummy_min`, the day's tummy-time minutes added up.
 
 `rollup.day_sheet_html(child, events, date, settings) -> str` is the **one renderer**:
 `/print/day/<date>` returns it and `/api/daysheet/<date>` writes it to `Day sheets/<date>.html`.

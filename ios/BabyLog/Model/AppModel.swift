@@ -22,6 +22,7 @@ struct DayStat: Identifiable {
     let wetHours: [Double]
     let dirtyHours: [Double]
     let intake: [IntakePoint] // cumulative ml through the day, (0, 0) first; a past day ends at 24
+    let tummyMin: Int         // the day's tummy-time minutes, summed, half up
     var id: String { day }
 }
 
@@ -351,6 +352,10 @@ final class AppModel: ObservableObject {
             }
             let lastHour = intake.last?.hour ?? 0
             intake.append(IntakePoint(id: timed.count + 1, hour: isToday ? max(now, lastHour) : 24, ml: running))
+            // No minutes counts 0. Capped before Int(), which traps on a huge double.
+            let tummy = todays.filter { $0.type == "tummy" }.reduce(0.0) { sum, rec in
+                sum + max(0, rec.number("minutes") ?? 0)
+            }
             let parts = day.split(separator: "-")
             let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)" : day
             out.append(DayStat(day: day, label: label, isToday: isToday, feeds: feeds.count, ml: running,
@@ -358,7 +363,8 @@ final class AppModel: ObservableObject {
                                feedHours: timed.map { $0.hour },
                                wetHours: diapers.filter { $0.wet }.compactMap { hourOf($0) },
                                dirtyHours: diapers.filter { $0.dirty }.compactMap { hourOf($0) },
-                               intake: intake))
+                               intake: intake,
+                               tummyMin: Int(min(tummy, 1_000_000).rounded())))
         }
         return out
     }
@@ -400,6 +406,7 @@ final class AppModel: ObservableObject {
         case "pump": return S("log.pump")
         case "growth": return S("tab.growth")
         case "health": return S("tab.health")
+        case "tummy": return S("type.tummy")
         default: return type
         }
     }
@@ -426,6 +433,9 @@ final class AppModel: ObservableObject {
             if let l = rec.number("length_cm"), l > 0 { parts.append(S("describe.length", ["length": S("amount.cm", ["n": EntryDraft.trim(l)])])) }
             if let h = rec.number("head_cm"), h > 0 { parts.append(S("describe.head", ["head": S("amount.cm", ["n": EntryDraft.trim(h)])])) }
             return parts.isEmpty ? S("tab.growth") : parts.joined(separator: " · ")
+        case "tummy":
+            if let m = rec.number("minutes") { return S("describe.tummy", ["n": EntryDraft.minutesString(m)]) }
+            return S("type.tummy")
         default:
             return typeName(rec.type)
         }
@@ -451,6 +461,7 @@ final class AppModel: ObservableObject {
         case "sleep": return "moon.zzz.fill"
         case "pump": return "arrow.down.circle"
         case "growth": return "scalemass"
+        case "tummy": return "figure.play"
         default: return "cross.case"
         }
     }
@@ -459,6 +470,7 @@ final class AppModel: ObservableObject {
         case "feed": return .blue
         case "diaper": return rec.dirty ? .brown : .teal
         case "sleep": return .indigo
+        case "tummy": return .green
         default: return .secondary
         }
     }
@@ -487,6 +499,10 @@ final class AppModel: ObservableObject {
         let data: [String: Any] = ["weight_g": orNull(weightG.map { Double($0) }),
                                    "length_cm": orNull(lengthCm), "head_cm": orNull(headCm)]
         write(type: "growth", time: time, data: data, note: note, editing: editing)
+    }
+    /// Tummy time (抬头): when it happened is the entry's time, how long is `minutes`.
+    func logTummy(minutes: Double?, time: Date, note: String, editing: Record? = nil) {
+        write(type: "tummy", time: time, data: ["minutes": orNull(minutes)], note: note, editing: editing)
     }
     /// An edit starts from the entry's own data, so what the PC recorded (colour, rash...) stays.
     @discardableResult
@@ -593,6 +609,8 @@ final class AppModel: ObservableObject {
             return ["milestone": false]
         case "growth":
             return ["weight_g": NSNull(), "length_cm": NSNull(), "head_cm": NSNull()]
+        case "tummy":
+            return ["minutes": NSNull()]
         default:
             return [:]
         }

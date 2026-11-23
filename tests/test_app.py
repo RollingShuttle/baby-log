@@ -772,6 +772,19 @@ class TestEvents(ChildCase):
         d = self.c.get(f"/api/events?from={D1}").get_json()
         self.assertEqual(len(d["events"]), 1)
 
+    def test_a_tummy_entry_is_accepted_and_listed(self):
+        ev = self.event(type="tummy", time=T1, data={"minutes": 15}, note="on the mat")
+        self.assertEqual((ev["type"], ev["data"], ev["end"]), ("tummy", {"minutes": 15}, None))
+        empty = self.event(type="tummy", time=T2, data={})
+        self.assertEqual(empty["data"], {"minutes": None}, "the default filled in")
+        got = {e["event_id"]: e for e in self.c.get(f"/api/events?from={D1}").get_json()["events"]}
+        self.assertEqual((got[ev["event_id"]]["data"], got[ev["event_id"]]["note"]),
+                         ({"minutes": 15}, "on the mat"))
+        self.assertIn(empty["event_id"], got)
+        self.assertEqual(self.post_event(type="tummy", data={"minutes": -5}).status_code, 400)
+        self.assertEqual(self.post_event(type="tummy", data={"minutes": "15"}).status_code, 400)
+        self.assertIn("Tummy time 15 min", self.c.get(f"/print/day/{D1}").data.decode("utf-8"))
+
     def test_bad_ranges_are_400(self):
         self.assertEqual(self.c.get("/api/events").status_code, 400)
         self.assertEqual(self.c.get("/api/events?from=2026-09-24&to=2026-09-23").status_code, 400)

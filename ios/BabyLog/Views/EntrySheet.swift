@@ -5,7 +5,7 @@ import SwiftUI
 /// would never commit.
 struct EntryDraft: Identifiable {
     let id = UUID()
-    var kind: String            // feed | diaper | note | growth | (any other type: time and note only)
+    var kind: String            // feed | diaper | note | growth | tummy | (any other type: time and note only)
     var editing: Record?
     var time: Date
     var ml: Int
@@ -22,6 +22,7 @@ struct EntryDraft: Identifiable {
     var weightText: String      // grams
     var lengthText: String      // cm
     var headText: String        // cm
+    var minutesText: String     // tummy time
     var note: String
 
     init(kind: String, ml: Int = 0, formula: String = "") {
@@ -42,6 +43,7 @@ struct EntryDraft: Identifiable {
         weightText = ""
         lengthText = ""
         headText = ""
+        minutesText = ""
         note = ""
     }
     init(editing rec: Record) {
@@ -64,10 +66,18 @@ struct EntryDraft: Identifiable {
         weightText = rec.number("weight_g").map { String(Int($0.rounded())) } ?? ""
         lengthText = rec.number("length_cm").map { EntryDraft.trim($0) } ?? ""
         headText = rec.number("head_cm").map { EntryDraft.trim($0) } ?? ""
+        minutesText = rec.type == "tummy" ? (rec.number("minutes").map { EntryDraft.minutesString($0) } ?? "") : ""
         note = rec.note
     }
     static func trim(_ x: Double) -> String {
         x == x.rounded() ? String(Int(x)) : String(x)
+    }
+    /// Minutes to one decimal, ".0" dropped: 15 -> "15", 7.5 -> "7.5". Bounded before trim's
+    /// Int(), which traps on a huge double.
+    static func minutesString(_ m: Double) -> String {
+        let r = (m * 10).rounded() / 10
+        guard r.isFinite, abs(r) < 1_000_000 else { return String(format: "%.0f", m) }
+        return trim(r)
     }
     static let mlPerOz = 29.5735
     /// This phone's "Bottle made in" setting (AppModel.madeUnit writes it).
@@ -103,6 +113,12 @@ struct EntryDraft: Identifiable {
     var weightG: Int? { Int(weightText.filter { $0.isNumber }) }
     var lengthCm: Double? { Double(lengthText.replacingOccurrences(of: ",", with: ".")) }
     var headCm: Double? { Double(headText.replacingOccurrences(of: ",", with: ".")) }
+    /// Typed whole on the number pad; a PC entry's 7.5 survives an edit here.
+    var minutes: Double? {
+        let text = minutesText.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard let m = Double(text), m.isFinite, m >= 0, m < 100_000 else { return nil }
+        return m
+    }
 }
 
 struct EntrySheet: View {
@@ -114,7 +130,7 @@ struct EntrySheet: View {
     @FocusState private var focus: Field?
 
     private enum Field: Hashable {
-        case ml, made, left, weight, length, head
+        case ml, made, left, weight, length, head, minutes
     }
 
     init(draft: EntryDraft) {
@@ -131,6 +147,7 @@ struct EntrySheet: View {
                 if d.kind == "feed" { feedSections }
                 if d.kind == "diaper" { diaperSection }
                 if d.kind == "growth" { growthSection }
+                if d.kind == "tummy" { tummySection }
                 Section(S("editor.note")) {
                     TextField(S("editor.note"), text: $d.note, axis: .vertical)
                 }
@@ -193,6 +210,7 @@ struct EntrySheet: View {
         case "feed": return d.ml > 0 && !d.madeBelowLeft
         case "note": return !d.note.isEmpty
         case "growth": return (d.weightG ?? 0) > 0 || (d.lengthCm ?? 0) > 0 || (d.headCm ?? 0) > 0
+        case "tummy": return (d.minutes ?? 0) > 0
         default: return true
         }
     }
@@ -328,6 +346,17 @@ struct EntrySheet: View {
             }
         }
     }
+    private var tummySection: some View {
+        Section(S("tummy.minutes")) {
+            Chips(items: ["5", "10", "15", "20", "30"], selected: d.minutesText) { picked in
+                d.minutesText = picked
+                focus = nil
+            }
+            TextField(S("tummy.minutes"), text: $d.minutesText)
+                .keyboardType(.numberPad)
+                .focused($focus, equals: .minutes)
+        }
+    }
     private var diaperKind: Binding<Int> {
         Binding(get: { d.wet && d.dirty ? 2 : (d.dirty ? 1 : 0) },
                 set: { v in
@@ -347,6 +376,8 @@ struct EntrySheet: View {
         case "growth":
             model.logGrowth(weightG: d.weightG, lengthCm: d.lengthCm, headCm: d.headCm,
                             time: d.time, note: d.note, editing: d.editing)
+        case "tummy":
+            model.logTummy(minutes: d.minutes, time: d.time, note: d.note, editing: d.editing)
         default:
             if let rec = d.editing { model.saveOther(time: d.time, note: d.note, editing: rec) }
         }

@@ -149,7 +149,8 @@ English, 简体中文). Sync runs when the app opens, two seconds after every sa
 pull-to-refresh or a tap on the pill.
 
 Added since: Undo on one-tap diapers, and a **Bottom washed · 洗屁股** button beside it (also a
-toggle in the diaper sheet); weight, length and head entries; the previous feed and
+toggle in the diaper sheet); weight, length and head entries; **Tummy time · 抬头** in the
+*…* menu (minutes, with 5–30 chips) and its minutes-per-day chart on Trends; the previous feed and
 typed amounts in the feed sheet, with **Made** and **leftover** (both typed fills the amount
 drunk; a new amount moves the leftover; Made can be typed in **oz** for a formula machine, with
 the ml/oz switch on its row or in Settings, while leftover and the amount drunk stay ml); a tab

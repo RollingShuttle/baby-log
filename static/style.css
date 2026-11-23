@@ -453,6 +453,7 @@ button.linkish.danger { color: var(--danger); }
 /* Trends: bottle per day and milk through the day */
 .ch-bar { fill: var(--feed); opacity: .55; }
 .ch-bar.today { opacity: 1; }
+.ch-bar.tummy { fill: var(--diaper); }   /* tummy time is not milk: the teal, not the feed orange */
 .ch-val { font-size: 11px; fill: currentColor; opacity: .75; }
 .ch-line { fill: none; stroke: #9aa3ad; stroke-width: 1.5; opacity: .55; }
 .ch-line.today { stroke: var(--feed); stroke-width: 3; opacity: 1; }

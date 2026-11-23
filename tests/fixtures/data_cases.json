@@ -46,6 +46,9 @@
     },
     "note": {
       "milestone": false
+    },
+    "tummy": {
+      "minutes": null
     }
   },
   "enums": {
@@ -408,6 +411,24 @@
         "blowout": false,
         "washed": true
       }
+    },
+    {
+      "name": "tummy time",
+      "type": "tummy",
+      "data": {
+        "minutes": 12
+      },
+      "expect": {
+        "minutes": 12
+      }
+    },
+    {
+      "name": "tummy time without minutes",
+      "type": "tummy",
+      "data": {},
+      "expect": {
+        "minutes": null
+      }
     }
   ],
   "reject": [
@@ -686,6 +707,28 @@
       "data": {
         "dirty": true,
         "washed": "yes"
+      }
+    },
+    {
+      "name": "tummy minutes negative",
+      "type": "tummy",
+      "data": {
+        "minutes": -5
+      }
+    },
+    {
+      "name": "tummy minutes as string",
+      "type": "tummy",
+      "data": {
+        "minutes": "10"
+      }
+    },
+    {
+      "name": "tummy unknown key",
+      "type": "tummy",
+      "data": {
+        "minutes": 5,
+        "side": "left"
       }
     }
   ],
@@ -1048,6 +1091,30 @@
         },
         "unit": "ml",
         "text": "Dirty · blowout, bottom washed"
+      },
+      {
+        "ev": {
+          "type": "tummy",
+          "data": {
+            "minutes": 15
+          },
+          "time": "2026-11-23T10:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Tummy time 15 min"
+      },
+      {
+        "ev": {
+          "type": "tummy",
+          "data": {
+            "minutes": null
+          },
+          "time": "2026-11-23T10:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Tummy time"
       }
     ],
     "stepMl": [

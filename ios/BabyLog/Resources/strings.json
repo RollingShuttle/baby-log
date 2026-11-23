@@ -759,6 +759,11 @@
       "where": "Core.describe of a running sleep",
       "zh-Hans": "已睡 {duration}"
     },
+    "describe.tummy": {
+      "en": "Tummy time {n} min",
+      "where": "tummy time (抬头): Core.describe / AppModel.describe with minutes",
+      "zh-Hans": "抬头 {n} 分钟"
+    },
     "describe.washed": {
       "en": "bottom washed",
       "where": "Core.describe / AppModel.describe: a diaper whose bottom was washed",
@@ -1518,6 +1523,11 @@
       "en": "Sleeping…",
       "where": "the Sleep button while a sleep timer runs",
       "zh-Hans": "睡觉中…"
+    },
+    "log.tummy": {
+      "en": "Tummy time",
+      "where": "tummy time (抬头): the log button / menu item",
+      "zh-Hans": "抬头"
     },
     "log.weight": {
       "en": "Weight",
@@ -2879,6 +2889,11 @@
       "where": "Trends / Daily column (PC)",
       "zh-Hans": "睡觉次数"
     },
+    "trends.colTummy": {
+      "en": "Tummy min",
+      "where": "tummy time (抬头): Trends: the Last 14 days table column (PC)",
+      "zh-Hans": "抬头分钟"
+    },
     "trends.dayTable": {
       "en": "Day by day",
       "where": "Trends (iOS): the table under the charts",
@@ -2994,6 +3009,16 @@
       "where": "Trends: shown when no targets are set",
       "zh-Hans": "儿科医生给的目标请填在 设置 → 孩子。"
     },
+    "trends.tummyPerDay": {
+      "en": "Tummy time per day",
+      "where": "tummy time (抬头): Trends: the bar chart of minutes per day (PC and iPhone)",
+      "zh-Hans": "每天抬头时间"
+    },
+    "tummy.minutes": {
+      "en": "Minutes",
+      "where": "tummy time (抬头): the editor's minutes field",
+      "zh-Hans": "分钟"
+    },
     "type.bath": {
       "en": "Bath",
       "where": "planned: the bath entry type and its log button",
@@ -3003,6 +3028,11 @@
       "en": "Diaper",
       "where": "entry type label; Core.describe of a diaper with neither flag; Catch up's diaper group heading",
       "zh-Hans": "尿布"
+    },
+    "type.tummy": {
+      "en": "Tummy time",
+      "where": "tummy time (抬头): the entry type's name (editor title, lists)",
+      "zh-Hans": "抬头"
     },
     "validate.endBeforeStart": {
       "en": "End can't be before Start",

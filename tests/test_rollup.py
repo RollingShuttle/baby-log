@@ -84,6 +84,8 @@ class RollupCase(unittest.TestCase):
         self.health = self.write(type="health", time=T3,
                                  data={"medicine": "Vitamin D", "dose": "1 drop", "temp_c": 36.8})
         self.note = self.write(type="note", time=T4, note="First smile", data={"milestone": True})
+        self.tummy = self.write(type="tummy", time=T3, logged_by="Mom", note="on the mat",
+                                data={"minutes": 15})
 
 
 # -- the Core port ------------------------------------------------------------------------------
@@ -219,9 +221,25 @@ class TestCorePort(unittest.TestCase):
         self.assertEqual(list(rows[0]), rollup.DAILY_COLUMNS)
         self.assertEqual(rows[0], {"date": "2026-09-21", "feeds": 0, "bottle_ml": 0,
                                    "breast_min": 0.0, "wet": 0, "dirty": 0, "sleeps": 0,
-                                   "sleep_min": 0.0, "pumps": 0, "pump_ml": 0})
+                                   "sleep_min": 0.0, "pumps": 0, "pump_ml": 0, "tummy_min": 0.0})
         self.assertEqual((rows[2]["feeds"], rows[2]["bottle_ml"], rows[2]["breast_min"]), (1, 22, 1.5))
         self.assertEqual(rollup.daily_rows(evs, "bad", "2026-09-23"), [])
+
+    def test_tummy_minutes_add_up_by_the_entrys_local_day(self):
+        # An empty entry counts 0; the day is the entry's own date, as for every other total.
+        evs = [self.ev(type="tummy", time=T1, data={"minutes": 10}, event_id="E-1"),
+               self.ev(type="tummy", time=T4, data={"minutes": 15}, event_id="E-2"),
+               self.ev(type="tummy", time=T2, data={}, event_id="E-3"),
+               self.ev(type="tummy", time="2026-09-24T00:30:00-05:00", data={"minutes": 5}, event_id="E-4"),
+               self.ev(type="pump", time=T1, data={"minutes": 20}, event_id="E-5")]
+        self.assertEqual(rollup.tummy_minutes(evs, D1), 25)
+        self.assertEqual(rollup.tummy_minutes(evs, "2026-09-22"), 0)
+        rows = {r["date"]: r for r in rollup.daily_rows(evs, D1, "2026-09-24")}
+        self.assertEqual((rows[D1]["tummy_min"], rows["2026-09-24"]["tummy_min"]), (25, 5))
+        self.assertEqual(rows[D1]["pumps"], 1, "the other totals are untouched")
+        self.assertNotIn("tummy", "".join(rollup.totals(evs, D1)), "totals() stays Core.totals' shape")
+        self.assertEqual(rollup.describe(evs[0]), "Tummy time 10 min")
+        self.assertEqual(rollup.describe(evs[2]), "Tummy time")
 
 
 # -- the workbook -------------------------------------------------------------------------------
@@ -246,11 +264,12 @@ class TestStructure(RollupCase):
                      "breast_milk_ml made_ml leftover_ml note event_id",
             "Diapers": "date time logged_by wet dirty color texture size rash blowout washed note event_id",
             "Sleep": "date start end minutes where logged_by note event_id",
-            "Daily": "date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml",
+            "Tummy": "date time logged_by minutes note event_id",
+            "Daily": "date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min",
         }
         for sheet, cols in expect.items():
             self.assertEqual([c.value for c in wb[sheet][1]], cols.split(), sheet)
-        for sheet in ("Pumping", "Growth", "Health", "Notes"):
+        for sheet in ("Pumping", "Growth", "Tummy", "Health", "Notes"):
             head = [c.value for c in wb[sheet][1]]
             self.assertEqual(head[:2], ["date", "time"])
             self.assertEqual(head[-2:], ["note", "event_id"])
@@ -259,6 +278,8 @@ class TestStructure(RollupCase):
         self.assertEqual([c.value for c in wb["Growth"][1]], rollup.GROWTH_COLUMNS)
         self.assertEqual([c.value for c in wb["Health"][1]], rollup.HEALTH_COLUMNS)
         self.assertEqual([c.value for c in wb["Notes"][1]], rollup.NOTE_COLUMNS)
+        self.assertEqual([c.value for c in wb["Tummy"][1]], rollup.TUMMY_COLUMNS)
+        self.assertEqual(rollup.SHEETS.index("Tummy"), rollup.SHEETS.index("Growth") + 1)
         wb.close()
 
     def test_about_sheet_warns_that_the_file_is_generated(self):
@@ -283,9 +304,9 @@ class TestContent(RollupCase):
         self.seed_events()
         s = self.build()
         self.assertEqual({k: s[k] for k in ("feeds", "diapers", "sleep", "pumping", "growth",
-                                            "health", "notes")},
+                                            "tummy", "health", "notes")},
                          {"feeds": 1, "diapers": 1, "sleep": 1, "pumping": 1, "growth": 1,
-                          "health": 1, "notes": 1})
+                          "tummy": 1, "health": 1, "notes": 1})
         self.assertGreater(s["bytes"], 0)
 
     def test_feed_row(self):
@@ -364,11 +385,15 @@ class TestContent(RollupCase):
         growth = _rows(wb["Growth"])[0]
         health = _rows(wb["Health"])[0]
         note = _rows(wb["Notes"])[0]
+        tummy = _rows(wb["Tummy"])[0]
         wb.close()
         self.assertEqual((pump["left_ml"], pump["right_ml"], pump["total_ml"], pump["minutes"]), (40, 35, 75, 15))
         self.assertEqual((growth["weight_g"], growth["length_cm"], growth["head_cm"]), (3420, 50.5, None))
         self.assertEqual((health["medicine"], health["dose"], health["temp_c"]), ("Vitamin D", "1 drop", 36.8))
         self.assertEqual((note["milestone"], note["note"]), ("yes", "First smile"))
+        self.assertEqual((tummy["date"], tummy["time"], tummy["logged_by"], tummy["minutes"],
+                          tummy["note"], tummy["event_id"]),
+                         (D1, "20:30", "Mom", 15, "on the mat", self.tummy["event_id"]))
 
     def test_rows_are_oldest_first(self):
         self.write(time=T3)
@@ -458,7 +483,7 @@ class TestDaily(RollupCase):
         self.assertEqual((rows[0]["feeds"], rows[0]["bottle_ml"], rows[0]["breast_min"],
                           rows[0]["wet"], rows[0]["dirty"]), (2, 22, 10.0, 1, 0))
         for r in rows[1:]:
-            self.assertEqual([r[c] for c in rollup.DAILY_COLUMNS[1:]], [0, 0, 0, 0, 0, 0, 0, 0, 0], r)
+            self.assertEqual([r[c] for c in rollup.DAILY_COLUMNS[1:]], [0] * 10, r)
 
     def test_zero_rows_are_values_not_formulas(self):
         self.write(time=T1)
@@ -468,6 +493,18 @@ class TestDaily(RollupCase):
             for c in r[1:]:
                 self.assertIsInstance(c.value, (int, float))
         wb.close()
+
+    def test_tummy_minutes_are_the_days_entries_added_up(self):
+        self.write(type="tummy", time=T1, data={"minutes": 10})
+        self.write(type="tummy", time=T3, data={"minutes": 20})
+        self.write(type="tummy", time=T4, data={"minutes": None})
+        self.build()
+        wb = self.load()
+        rows = {r["date"]: r for r in _rows(wb["Daily"])}
+        tummy = _rows(wb["Tummy"])
+        wb.close()
+        self.assertEqual(rows[D1]["tummy_min"], 30)
+        self.assertEqual([r["minutes"] for r in tummy], [10, 20, None])
 
     def test_sleep_minutes_land_on_the_start_day(self):
         self.write(type="sleep", time=T4, end="2026-09-24T02:00:00-05:00")
@@ -637,7 +674,8 @@ class TestDaySheet(RollupCase):
         self.assertIn("<h2>Other</h2>", h)
         other = h[h.index("<h2>Other</h2>"):]
         for text in ("Pumped 75 ml", "Sleep 2 h 30 m", "Weight 3.42 kg · Length 50.5 cm",
-                     "Vitamin D 1 drop · 36.8 °C", "Milestone", "First smile"):
+                     "Vitamin D 1 drop · 36.8 °C", "Milestone", "First smile",
+                     "<td>Tummy time</td><td>Tummy time 15 min</td><td>Mom</td><td>on the mat</td>"):
             self.assertIn(text, other)
         self.assertLess(other.index("Pumped"), other.index("Sleep"))
         self.assertLess(other.index("Sleep"), other.index("Milestone"))
@@ -751,6 +789,13 @@ class TestRangeHtml(RollupCase):
         rows = rollup.daily_rows(self.j.events(), D1, D1)
         h = rollup.range_html(YISEN, rows, D1, D1, {"units": "oz"})
         self.assertIn("<td class=\"num\">2 oz</td>", h)
+
+    def test_tummy_minutes_have_a_column(self):
+        self.write(type="tummy", time=T1, data={"minutes": 12})
+        rows = rollup.daily_rows(self.j.events(), D1, D1)
+        h = rollup.range_html(YISEN, rows, D1, D1, {"units": "ml"})
+        self.assertIn("<th class=\"num\">tummy_min</th>", h)
+        self.assertIn("<td class=\"num\">12</td></tr>", h)
 
     def test_empty_range_says_so(self):
         h = rollup.range_html(YISEN, [], D1, D1, {})

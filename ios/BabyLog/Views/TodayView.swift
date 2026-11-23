@@ -110,6 +110,11 @@ struct TodayView: View {
                     Label(S("log.weight"), systemImage: "scalemass")
                 }
                 Button {
+                    draft = EntryDraft(kind: "tummy")
+                } label: {
+                    Label(S("log.tummy"), systemImage: "figure.play")
+                }
+                Button {
                     draft = EntryDraft(kind: "note")
                 } label: {
                     Label(S("log.note"), systemImage: "note.text")

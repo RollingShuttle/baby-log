@@ -43,7 +43,7 @@ CREATED_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}\+00:00$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 HHMM_RE = re.compile(r"^\d{2}:\d{2}$")
 
-TYPES = ("feed", "diaper", "sleep", "pump", "growth", "health", "note")
+TYPES = ("feed", "diaper", "sleep", "pump", "growth", "health", "note", "tummy")
 ENTERED_FROM = ("pc", "phone", "paper")
 
 DEFAULTS = {
@@ -56,6 +56,7 @@ DEFAULTS = {
     "pump": {"left_ml": None, "right_ml": None, "minutes": None},
     "growth": {"weight_g": None, "length_cm": None, "head_cm": None},
     "health": {"temp_c": None, "medicine": None, "dose": None, "symptom": None},
+    "tummy": {"minutes": None},
     "note": {"milestone": False},
 }
 
@@ -266,6 +267,7 @@ _CHECKS = {
     "growth": _check_amounts(("weight_g", "length_cm", "head_cm")),
     "health": _check_health,
     "note": _check_note,
+    "tummy": _check_amounts(("minutes",)),
 }
 
 

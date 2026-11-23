@@ -7,7 +7,11 @@
 
 const MIN = 60000;
 const POLL_MS = 30000;
-const TYPE_LABEL = { feed: "Feed", diaper: "Diaper", sleep: "Sleep", pump: "Pump", growth: "Growth", health: "Health", note: "Note" };
+const TYPE_LABEL = { feed: "Feed", diaper: "Diaper", sleep: "Sleep", pump: "Pump", growth: "Growth", health: "Health", note: "Note", tummy: "Tummy time" };
+// The type inside a sentence ("New feed", "Delete feed 14:05?"). Tummy time keeps its capital:
+// strings.json has "Tummy time" and no lower-case "tummy time", so only that spelling turns
+// into 抬头 in Chinese mode.
+const typeWord = (t) => (t === "tummy" ? TYPE_LABEL[t] : TYPE_LABEL[t].toLowerCase());
 const TIMED = ["feed", "sleep", "pump"];          // the types that carry an End
 const STOOL = { black: "#2A2A2A", dark_green: "#2F5A36", green: "#4F8A3A", yellow: "#D0A02A", brown: "#85552A", other: "#8A8A8A" };
 const SEX = ["", "boy", "girl"];
@@ -46,6 +50,8 @@ const OZ_ML = 29.5735;   // Core's constant, which it does not export
 // machine dispenses in; Core.toUnit's two places would show 118 ml as 3.99.
 const madeNum = (ml, u) => (u === "oz" ? String(Math.round((ml / OZ_ML) * 10) / 10) : String(ml));
 const madeAmount = (ml) => (madeUnit() === "oz" ? `${madeNum(ml, "oz")} oz` : Core.fmtAmount(ml, "ml"));
+// Tummy time reads "12 min", the table's "{n} min", so Chinese mode shows "12 分钟".
+const minText = (v) => `${Math.round(v * 10) / 10} min`;
 
 // Milliseconds for a §3.2 string; anything else parses as best it can rather than crashing.
 function ms(iso) {
@@ -559,6 +565,7 @@ function renderLogbar() {
     el("button", { class: "logbtn", type: "button", onclick: () => openEditor({ type: "pump" }) }, "Pump"),
     el("button", { class: "logbtn", type: "button", onclick: () => openEditor({ type: "growth" }) }, "Weight"),
     moreOpen ? el("span", { class: "more-menu" },
+      el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "tummy" }); } }, "Tummy time"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "health" }); } }, "Health"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "note" }); } }, "Note"))
       : el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = "1"; renderLogbar(); } }, "More ▾"),
@@ -924,7 +931,11 @@ function renderEditor() {
     && !!(d.data && d.data.timer);
   card.className = `modal-card ed-type-${d.type}`;
 
-  const title = isNew ? `New ${TYPE_LABEL[d.type].toLowerCase()}`
+  // i18n.js translates whole texts, and a template's {type} ends at the first space, so the
+  // two-word "Tummy time" goes in as a text of its own wherever no template fits it whole.
+  const split = d.type === "tummy";
+  const title = isNew ? `New ${typeWord(d.type)}`
+    : split ? [TYPE_LABEL[d.type], ` · ${Core.fmtDateTime(d.time)}`]
     : `${TYPE_LABEL[d.type]} · ${Core.fmtDateTime(d.time)}${isRunning ? " · running" : ""}`;
   const kids = [
     el("div", { class: "ed-head" },
@@ -984,7 +995,7 @@ function renderEditor() {
 
   // -- the type's own controls
   const section = { feed: feedSection, diaper: diaperSection, sleep: sleepSection, pump: pumpSection,
-    growth: growthSection, health: healthSection, note: noteSection }[d.type];
+    growth: growthSection, health: healthSection, note: noteSection, tummy: tummySection }[d.type];
   kids.push(el("div", { class: "ed-section" }, ...section(d, e)));
 
   // -- note, type, child
@@ -1002,7 +1013,7 @@ function renderEditor() {
   kids.push(el("div", { class: "ed-msg", id: "ed-msg", hidden: true }));
   if (e.confirm) {
     kids.push(el("div", { class: "ed-confirm" },
-      `Delete ${TYPE_LABEL[d.type].toLowerCase()} ${Core.fmtTime(d.time)}?`,
+      split ? ["Delete ", typeWord(d.type), ` ${Core.fmtTime(d.time)}?`] : `Delete ${typeWord(d.type)} ${Core.fmtTime(d.time)}?`,
       el("button", { class: "ghost", type: "button", onclick: () => { e.confirm = false; renderEditor(); } }, "Keep"),
       el("button", { class: "ghost danger", type: "button", "data-busy": "1", disabled: e.saving, onclick: deleteEntry }, "Delete")));
   }
@@ -1299,6 +1310,18 @@ function noteSection(d) {
   return [el("label", { class: "row", style: "margin-top:0; gap:8px" },
     el("input", { type: "checkbox", checked: d.data.milestone, onchange: (x) => { d.data.milestone = x.target.checked; } }),
     "Milestone")];
+}
+
+// Tummy time: how long, in whole minutes; Start is when it happened, like every entry.
+function tummySection(d) {
+  return [el("div", { class: "form" },
+    el("label", { class: "field narrow" }, el("span", {}, "Minutes"),
+      el("input", { type: "number", inputmode: "numeric", min: "0", step: "1",
+        value: d.data.minutes == null ? "" : String(d.data.minutes),
+        oninput: (x) => { d.data.minutes = x.target.value === "" ? null : Math.round(Number(x.target.value)); } })),
+    el("span", { class: "chips" },
+      ...[5, 10, 15, 20, 30].map((n) => el("button", { class: `chip${d.data.minutes === n ? " active" : ""}`, type: "button",
+        onclick: () => { d.data.minutes = n; renderEditor(); } }, minText(n)))))];
 }
 
 // The in-page refusals (§6.2): born..now+10 min, End after Start, made over leftover.
@@ -1673,8 +1696,9 @@ function renderTrends() {
   const tg = targets();
   const days = [];
   for (let i = 13; i >= 0; i--) days.push(shiftDay(today, -i));
+  const tummy = days.map(tummyMinutes);
   const num = (v, target) => el("td", { class: `t-num${target && v < target ? " under" : ""}` }, String(v));
-  const rows = days.map((day) => {
+  const rows = days.map((day, i) => {
     const t = Core.totals(state.events, day, now);
     return el("tr", { class: day === today ? "today openable" : "openable",
       onclick: () => { state.date = day; showView("today"); refreshAll(); } },
@@ -1683,7 +1707,8 @@ function renderTrends() {
       el("td", { class: "t-num" }, t.breast_s ? String(Math.round(t.breast_s / 60)) : "—"),
       num(t.wet, tg.wet_per_day), num(t.dirty, tg.dirty_per_day),
       el("td", { class: "t-num" }, String(t.sleeps)), el("td", { class: "t-num" }, t.sleep_s ? Core.sinceText(t.sleep_s * 1000) : "—"),
-      el("td", { class: "t-num" }, String(t.pumps)), el("td", { class: "t-num" }, t.pump_ml ? amount(t.pump_ml) : "—"));
+      el("td", { class: "t-num" }, String(t.pumps)), el("td", { class: "t-num" }, t.pump_ml ? amount(t.pump_ml) : "—"),
+      el("td", { class: "t-num" }, tummy[i] ? String(Math.round(tummy[i] * 10) / 10) : "—"));
   });
   const target = (v) => el("td", { class: "t-num" }, v ? `target ${v}` : "");
   view.replaceChildren(
@@ -1695,11 +1720,14 @@ function renderTrends() {
         el("span", { class: "sub" }, "each line adds up one day's bottles hour by hour; today in blue, the dotted line is now")),
       ...intakeChart(days.slice(-7))),
     el("section", { class: "card" },
+      el("div", { class: "h2" }, "Tummy time per day", el("span", { class: "sub" }, "Last 14 days")),
+      tummyChart(days, tummy)),
+    el("section", { class: "card" },
       el("div", { class: "h2" }, "Last 14 days", el("span", { class: "sub" }, "a row opens that day")),
       el("div", { class: "t-scroll" }, el("table", { class: "t-table" },
-        el("thead", {}, el("tr", {}, ...["Day", "Feeds", "Bottle", "Breast min", "Wet", "Dirty", "Sleeps", "Sleep", "Pumps", "Pumped"].map((h) => el("th", {}, h))),
+        el("thead", {}, el("tr", {}, ...["Day", "Feeds", "Bottle", "Breast min", "Wet", "Dirty", "Sleeps", "Sleep", "Pumps", "Pumped", "Tummy min"].map((h) => el("th", {}, h))),
           (tg.feeds_per_day || tg.wet_per_day || tg.dirty_per_day) ? el("tr", { class: "target-row" },
-            el("td", {}, ""), target(tg.feeds_per_day), el("td"), el("td"), target(tg.wet_per_day), target(tg.dirty_per_day), el("td"), el("td"), el("td"), el("td")) : null),
+            el("td", {}, ""), target(tg.feeds_per_day), el("td"), el("td"), target(tg.wet_per_day), target(tg.dirty_per_day), el("td"), el("td"), el("td"), el("td"), el("td")) : null),
         el("tbody", {}, ...rows)))),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "24-hour rhythm",
@@ -1760,6 +1788,46 @@ function bottleChart(days) {
     kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
   });
   return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Bottle per day" }, ...kids);
+}
+
+// -- tummy time per day: the bottle chart's bars, in minutes -------------------------------
+
+/** The day's tummy time: its entries' minutes added up (an empty one counts 0), by the entry's
+    own date like every daily total; rollup.tummy_minutes is the same sum for the workbook. */
+function tummyMinutes(day) {
+  return Core.onDay(state.events, day).filter((e) => e.type === "tummy")
+    .reduce((a, e) => a + ((e.data && e.data.minutes) || 0), 0);
+}
+
+// A minutes axis in round steps (5, 10, 15, 30 ...), at most four of them above zero.
+function minuteSteps(max) {
+  for (const step of [5, 10, 15, 30, 60, 120]) {
+    if (max <= step * 4) return { top: Math.max(step, Math.ceil(max / step) * step), step };
+  }
+  return { top: Math.ceil(max / 240) * 240, step: 240 };
+}
+
+function tummyChart(days, vals) {
+  const W = 800, L = 56, R = 12, T = 22, PH = 160, B = 24;
+  const PW = W - L - R, H = T + PH + B;
+  const today = todayStr();
+  const { top, step } = minuteSteps(Math.max(1, ...vals));
+  const y = (v) => T + PH - (v / top) * PH;
+  const slot = PW / days.length, bw = slot * 0.62;
+  const kids = [];
+  for (let v = 0; v <= top; v += step) {
+    kids.push(svg("line", { class: "rh-grid", x1: L, y1: y(v), x2: W - R, y2: y(v) }));
+    kids.push(svg("text", { class: "rh-hour", x: L - 6, y: y(v) + 4, "text-anchor": "end" }, document.createTextNode(minText(v))));
+  }
+  days.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2, v = vals[i];
+    // Two text nodes, so "12 min" is a whole text of its own for i18n.js to translate.
+    kids.push(svg("rect", { class: `ch-bar tummy${d === today ? " today" : ""}`, x, y: y(v), width: bw, height: Math.max(0, T + PH - y(v)), rx: 2 },
+      svg("title", {}, document.createTextNode(`${Core.fmtDay(d)} · `), document.createTextNode(minText(v)))));
+    if (v) kids.push(svg("text", { class: "ch-val", x: x + bw / 2, y: y(v) - 4, "text-anchor": "middle" }, document.createTextNode(minText(v))));
+    kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
+  });
+  return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Tummy time per day" }, ...kids);
 }
 
 /** The cumulative chart and, under it, today against the past days' pace. */

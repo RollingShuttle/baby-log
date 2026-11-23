@@ -2,8 +2,8 @@ import Charts
 import SwiftUI
 
 /// Two pages behind a switch at the top. Feeding (the default): the last 7 or 14 days as
-/// charts: bottle ml, feeds, diapers (wet and dirty stacked), the day's milk as a cumulative
-/// line per day with a forecast for the rest of today, and the 24-hour rhythm (feeds, wet,
+/// charts: bottle ml, feeds, diapers (wet and dirty stacked), tummy-time minutes, the day's milk
+/// as a cumulative line per day with a forecast for the rest of today, and the 24-hour rhythm (feeds, wet,
 /// dirty or all, as dots by time of day), then the same numbers as a table. Day labels are "M/d" strings, so those axes are categorical and keep their order.
 /// Weight: weight for age against China's standard (WeightForAgeSection).
 struct TrendsView: View {
@@ -110,6 +110,17 @@ struct TrendsView: View {
             .chartXScale(domain: labels)
             .frame(height: 140)
         }
+        Section(S("trends.tummyPerDay")) {
+            Chart(stats) { d in
+                BarMark(x: .value("day", d.label), y: .value("min", d.tummyMin))
+                    .foregroundStyle(Color.green)
+                    .annotation(position: .top) {
+                        Text(tummyLabel(d)).font(.caption2).foregroundStyle(.secondary)
+                    }
+            }
+            .chartXScale(domain: labels)
+            .frame(height: 140)
+        }
         Section(header: Text(S("trends.rhythm")), footer: Text(S("trends.rhythmPhone"))) {
             Picker(S("trends.rhythm"), selection: $rhythmKind) {
                 Text(S("log.feed")).tag("feed")
@@ -168,6 +179,12 @@ struct TrendsView: View {
             out.append(IntakePoint(id: out.count, hour: p.hour, ml: p.ml))
         }
         return out
+    }
+
+    /// "15 min" fits a bar of seven; fourteen bars take the number alone. Nothing on an empty day.
+    private func tummyLabel(_ d: DayStat) -> String {
+        if d.tummyMin <= 0 { return "" }
+        return span == 7 ? S("describe.minutes", ["n": String(d.tummyMin)]) : String(d.tummyMin)
     }
 
     private func forecastText(_ f: IntakeForecast) -> some View {
