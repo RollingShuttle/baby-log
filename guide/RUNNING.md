@@ -51,6 +51,8 @@ window — no address bar, no tabs, and no black console window behind it.
   window* (宝宝日志已经在另一个窗口打开) and stop refreshing. **Use this window** (改用这个窗口)
   moves the app to that page, and the other one is covered instead. When the working window is
   closed, a covered one takes over by itself within a few seconds.
+  A window left showing *The app has been closed* (after an update or Quit) is closed by
+  itself the next time Baby Log starts.
 - If it fails to start it says so: a message box, and the same text in `error.log` in the
   project folder.
 

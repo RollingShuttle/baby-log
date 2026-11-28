@@ -253,6 +253,10 @@ class TestSingleInstance(unittest.TestCase):
         self.assertLessEqual({"Baby Log", "宝宝日志"}, launch.app_titles())
         self.assertNotIn("Baby Log (closed)", launch.app_titles())
 
+    def test_closing_dead_windows_touches_nothing_else(self):
+        """Only the exact title a dead page gives itself; nothing on this machine is called this."""
+        self.assertEqual(launch.close_dead_windows("no window is called this 8f3ac1 (closed)"), 0)
+
     def test_a_title_nothing_uses_finds_no_window(self):
         self.assertIsNone(launch.find_app_window("no window is called this 8f3ac1"))
 

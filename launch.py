@@ -160,6 +160,31 @@ def find_app_window(titles=None):
     return found[0] if found else None
 
 
+def close_dead_windows(title="Baby Log (closed)"):
+    """Close the windows a previous run left behind. A page whose server went away (an update, a
+    rebuild, Quit) renames itself to this and stays on screen, which is a second app window the
+    owner then has to find and close; the new run does it. Returns how many it asked to close."""
+    if os.name != "nt":
+        return 0
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    visitor = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    dead = []
+
+    def visit(hwnd, _):
+        buf = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buf, 512)
+        if buf.value == title and user32.IsWindowVisible(hwnd):
+            dead.append(hwnd)
+        return True
+
+    user32.EnumWindows(visitor(visit), 0)
+    for hwnd in dead:
+        user32.PostMessageW(hwnd, 0x0010, 0, 0)    # WM_CLOSE: the browser closes it as if clicked
+    return len(dead)
+
+
 def raise_window(hwnd):
     """Restore it if it was minimised, then bring it forward. Windows may refuse the foreground
     change and flash the taskbar button instead, which is still the right outcome."""
@@ -476,6 +501,7 @@ def main(argv=None):
         except KeyboardInterrupt:
             return 0
 
+    close_dead_windows()
     show_window(state)
     return wait_for_exit(state, tray=not a.no_tray)
 
