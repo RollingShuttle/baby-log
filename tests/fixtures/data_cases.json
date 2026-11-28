@@ -48,7 +48,8 @@
       "milestone": false
     },
     "tummy": {
-      "minutes": null
+      "minutes": null,
+      "activity": null
     }
   },
   "enums": {
@@ -79,6 +80,10 @@
       "small",
       "medium",
       "large"
+    ],
+    "activity": [
+      "tummy",
+      "sun"
     ]
   },
   "accept": [
@@ -419,7 +424,8 @@
         "minutes": 12
       },
       "expect": {
-        "minutes": 12
+        "minutes": 12,
+        "activity": null
       }
     },
     {
@@ -427,7 +433,32 @@
       "type": "tummy",
       "data": {},
       "expect": {
-        "minutes": null
+        "minutes": null,
+        "activity": null
+      }
+    },
+    {
+      "name": "sun time",
+      "type": "tummy",
+      "data": {
+        "minutes": 20,
+        "activity": "sun"
+      },
+      "expect": {
+        "minutes": 20,
+        "activity": "sun"
+      }
+    },
+    {
+      "name": "tummy time named",
+      "type": "tummy",
+      "data": {
+        "minutes": 5,
+        "activity": "tummy"
+      },
+      "expect": {
+        "minutes": 5,
+        "activity": "tummy"
       }
     }
   ],
@@ -729,6 +760,14 @@
       "data": {
         "minutes": 5,
         "side": "left"
+      }
+    },
+    {
+      "name": "bad activity",
+      "type": "tummy",
+      "data": {
+        "minutes": 5,
+        "activity": "bath"
       }
     }
   ],
@@ -1115,6 +1154,45 @@
         },
         "unit": "ml",
         "text": "Tummy time"
+      },
+      {
+        "ev": {
+          "type": "tummy",
+          "data": {
+            "minutes": 20,
+            "activity": "sun"
+          },
+          "time": "2026-11-28T11:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Sun time 20 min"
+      },
+      {
+        "ev": {
+          "type": "tummy",
+          "data": {
+            "minutes": null,
+            "activity": "sun"
+          },
+          "time": "2026-11-28T11:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Sun time"
+      },
+      {
+        "ev": {
+          "type": "tummy",
+          "data": {
+            "minutes": 8,
+            "activity": "tummy"
+          },
+          "time": "2026-11-28T11:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Tummy time 8 min"
       }
     ],
     "stepMl": [

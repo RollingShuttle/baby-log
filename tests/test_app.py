@@ -774,16 +774,30 @@ class TestEvents(ChildCase):
 
     def test_a_tummy_entry_is_accepted_and_listed(self):
         ev = self.event(type="tummy", time=T1, data={"minutes": 15}, note="on the mat")
-        self.assertEqual((ev["type"], ev["data"], ev["end"]), ("tummy", {"minutes": 15}, None))
+        self.assertEqual((ev["type"], ev["data"], ev["end"]), ("tummy", {"minutes": 15, "activity": None}, None))
         empty = self.event(type="tummy", time=T2, data={})
-        self.assertEqual(empty["data"], {"minutes": None}, "the default filled in")
+        self.assertEqual(empty["data"], {"minutes": None, "activity": None}, "the default filled in")
         got = {e["event_id"]: e for e in self.c.get(f"/api/events?from={D1}").get_json()["events"]}
         self.assertEqual((got[ev["event_id"]]["data"], got[ev["event_id"]]["note"]),
-                         ({"minutes": 15}, "on the mat"))
+                         ({"minutes": 15, "activity": None}, "on the mat"))
         self.assertIn(empty["event_id"], got)
         self.assertEqual(self.post_event(type="tummy", data={"minutes": -5}).status_code, 400)
         self.assertEqual(self.post_event(type="tummy", data={"minutes": "15"}).status_code, 400)
         self.assertIn("Tummy time 15 min", self.c.get(f"/print/day/{D1}").data.decode("utf-8"))
+
+    def test_a_sun_entry_is_a_tummy_entry_with_activity_sun(self):
+        ev = self.event(type="tummy", time=T3, data={"minutes": 20, "activity": "sun"}, note="by the window")
+        self.assertEqual((ev["type"], ev["data"]), ("tummy", {"minutes": 20, "activity": "sun"}))
+        got = {e["event_id"]: e for e in self.c.get(f"/api/events?from={D1}").get_json()["events"]}
+        self.assertEqual((got[ev["event_id"]]["data"], got[ev["event_id"]]["note"]),
+                         ({"minutes": 20, "activity": "sun"}, "by the window"))
+        self.assertEqual(self.post_event(type="tummy", data={"minutes": 5, "activity": "beach"}).status_code, 400)
+        sheet = self.c.get(f"/print/day/{D1}").data.decode("utf-8")
+        self.assertIn("<td>Sun time</td><td>Sun time 20 min</td>", sheet)
+        self.assertNotIn("Tummy time", sheet)
+        rows = self.c.get(f"/print/range?from={D1}&to={D1}").data.decode("utf-8")
+        self.assertIn(">sun_min</th></tr>", rows)
+        self.assertIn("<td class=\"num\">0</td><td class=\"num\">20</td></tr>", rows, "tummy 0, sun 20")
 
     def test_bad_ranges_are_400(self):
         self.assertEqual(self.c.get("/api/events").status_code, 400)

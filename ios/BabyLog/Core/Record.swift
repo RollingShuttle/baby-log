@@ -75,6 +75,9 @@ struct Record {
     func number(_ key: String) -> Double? { data[key] as? Double }
     var madeMl: Double? { number("made_ml") }
     var leftoverMl: Double? { number("leftover_ml") }
+    /// Sun time (晒太阳): a tummy entry with activity "sun". Any other, the ones written before
+    /// the field (activity null) included, is tummy time.
+    var isSun: Bool { type == "tummy" && (data["activity"] as? String) == "sun" }
 
     // -- resolution (SPEC §3.4): the one rule, the same five-part key as store._rank and
     // Core.rank: revision, then (feed/sleep/pump) stopped beats running, then created_at,

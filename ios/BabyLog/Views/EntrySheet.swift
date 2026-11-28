@@ -23,9 +23,10 @@ struct EntryDraft: Identifiable {
     var lengthText: String      // cm
     var headText: String        // cm
     var minutesText: String     // tummy time
+    var activity: String        // a tummy entry's: "tummy" (抬头) or "sun" (晒太阳)
     var note: String
 
-    init(kind: String, ml: Int = 0, formula: String = "") {
+    init(kind: String, ml: Int = 0, formula: String = "", activity: String = "tummy") {
         self.kind = kind
         editing = nil
         time = Date()
@@ -44,6 +45,7 @@ struct EntryDraft: Identifiable {
         lengthText = ""
         headText = ""
         minutesText = ""
+        self.activity = activity
         note = ""
     }
     init(editing rec: Record) {
@@ -67,6 +69,7 @@ struct EntryDraft: Identifiable {
         lengthText = rec.number("length_cm").map { EntryDraft.trim($0) } ?? ""
         headText = rec.number("head_cm").map { EntryDraft.trim($0) } ?? ""
         minutesText = rec.type == "tummy" ? (rec.number("minutes").map { EntryDraft.minutesString($0) } ?? "") : ""
+        activity = rec.isSun ? "sun" : "tummy"      // null, as every older entry has: tummy time
         note = rec.note
     }
     static func trim(_ x: Double) -> String {
@@ -173,7 +176,7 @@ struct EntrySheet: View {
                     Button(S("catchup.done")) { focus = nil }
                 }
             }
-            .confirmationDialog(S("editor.confirmDelete", ["type": model.typeName(d.kind), "time": model.timeText(d.time)]),
+            .confirmationDialog(S("editor.confirmDelete", ["type": kindName, "time": model.timeText(d.time)]),
                                 isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(S("swipe.delete"), role: .destructive) {
                     if let rec = d.editing { model.delete(rec) }
@@ -202,8 +205,12 @@ struct EntrySheet: View {
         }
     }
 
+    /// The entry's name; a tummy entry's follows its switch, so 晒太阳 is never called 抬头.
+    private var kindName: String {
+        d.kind == "tummy" && d.activity == "sun" ? S("tummy.sun") : model.typeName(d.kind)
+    }
     private var title: String {
-        d.editing == nil ? S("editor.newTitle", ["type": model.typeName(d.kind)]) : model.typeName(d.kind)
+        d.editing == nil ? S("editor.newTitle", ["type": kindName]) : kindName
     }
     private var canSave: Bool {
         switch d.kind {
@@ -346,7 +353,16 @@ struct EntrySheet: View {
             }
         }
     }
-    private var tummySection: some View {
+    @ViewBuilder private var tummySection: some View {
+        // 抬头 or 晒太阳: one entry type, a time and minutes either way.
+        Section {
+            Picker(S("type.tummy"), selection: $d.activity) {
+                Text(S("log.tummy")).tag("tummy")
+                Text(S("tummy.sun")).tag("sun")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+        }
         Section(S("tummy.minutes")) {
             Chips(items: ["5", "10", "15", "20", "30"], selected: d.minutesText) { picked in
                 d.minutesText = picked
@@ -377,7 +393,7 @@ struct EntrySheet: View {
             model.logGrowth(weightG: d.weightG, lengthCm: d.lengthCm, headCm: d.headCm,
                             time: d.time, note: d.note, editing: d.editing)
         case "tummy":
-            model.logTummy(minutes: d.minutes, time: d.time, note: d.note, editing: d.editing)
+            model.logTummy(activity: d.activity, minutes: d.minutes, time: d.time, note: d.note, editing: d.editing)
         default:
             if let rec = d.editing { model.saveOther(time: d.time, note: d.note, editing: rec) }
         }

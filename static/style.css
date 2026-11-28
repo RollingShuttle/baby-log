@@ -15,6 +15,7 @@
   --diaper-soft: #D8EFEC;
   --wet:         #2A74BA;
   --dirty:       #85552A;
+  --sun:         #E3B23C;   /* sun time: a warm gold, apart from the feed orange and the tummy teal */
   --ok:          #2B7B3B;
   --warn:        #B3541E;
   --warn-soft:   #FBEAD9;
@@ -419,6 +420,7 @@ button.linkish.danger { color: var(--danger); }
 .toggle.on { background: var(--diaper); border-color: var(--diaper); color: #fff; font-weight: 600; }
 .toggle.wet.on { background: var(--wet); border-color: var(--wet); }
 .toggle.dirty.on { background: var(--dirty); border-color: var(--dirty); }
+.toggle.sun.on { background: var(--sun); border-color: var(--sun); color: var(--ink); }   /* white on gold is too faint */
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.15); }
 
 /* ---------------------------------------------------------------- toast */
@@ -454,6 +456,7 @@ button.linkish.danger { color: var(--danger); }
 .ch-bar { fill: var(--feed); opacity: .55; }
 .ch-bar.today { opacity: 1; }
 .ch-bar.tummy { fill: var(--diaper); }   /* tummy time is not milk: the teal, not the feed orange */
+.ch-bar.sun { fill: var(--sun); }         /* stacked on the tummy teal */
 .ch-val { font-size: 11px; fill: currentColor; opacity: .75; }
 .ch-line { fill: none; stroke: #9aa3ad; stroke-width: 1.5; opacity: .55; }
 .ch-line.today { stroke: var(--feed); stroke-width: 3; opacity: 1; }

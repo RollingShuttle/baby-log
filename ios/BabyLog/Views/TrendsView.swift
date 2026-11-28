@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// Two pages behind a switch at the top. Feeding (the default): the last 7 or 14 days as
-/// charts: bottle ml, feeds, diapers (wet and dirty stacked), tummy-time minutes, the day's milk
+/// charts: bottle ml, feeds, diapers (wet and dirty stacked), tummy and sun minutes (stacked), the day's milk
 /// as a cumulative line per day with a forecast for the rest of today, and the 24-hour rhythm (feeds, wet,
 /// dirty or all, as dots by time of day), then the same numbers as a table. Day labels are "M/d" strings, so those axes are categorical and keep their order.
 /// Weight: weight for age against China's standard (WeightForAgeSection).
@@ -110,16 +110,22 @@ struct TrendsView: View {
             .chartXScale(domain: labels)
             .frame(height: 140)
         }
-        Section(S("trends.tummyPerDay")) {
-            Chart(stats) { d in
-                BarMark(x: .value("day", d.label), y: .value("min", d.tummyMin))
-                    .foregroundStyle(Color.green)
-                    .annotation(position: .top) {
-                        Text(tummyLabel(d)).font(.caption2).foregroundStyle(.secondary)
-                    }
+        Section(S("trends.tummySunPerDay")) {
+            Chart {
+                ForEach(stats) { d in
+                    BarMark(x: .value("day", d.label), y: .value("min", d.tummyMin))
+                        .foregroundStyle(by: .value("kind", S("log.tummy")))
+                    // Stacked on the tummy bar, so its top is the day's total: the label goes there.
+                    BarMark(x: .value("day", d.label), y: .value("min", d.sunMin))
+                        .foregroundStyle(by: .value("kind", S("tummy.sun")))
+                        .annotation(position: .top) {
+                            Text(tummyLabel(d)).font(.caption2).foregroundStyle(.secondary)
+                        }
+                }
             }
+            .chartForegroundStyleScale([S("log.tummy"): Color.green, S("tummy.sun"): Color.orange])
             .chartXScale(domain: labels)
-            .frame(height: 140)
+            .frame(height: 160)
         }
         Section(header: Text(S("trends.rhythm")), footer: Text(S("trends.rhythmPhone"))) {
             Picker(S("trends.rhythm"), selection: $rhythmKind) {
@@ -181,10 +187,12 @@ struct TrendsView: View {
         return out
     }
 
-    /// "15 min" fits a bar of seven; fourteen bars take the number alone. Nothing on an empty day.
+    /// The day's tummy and sun minutes together. "15 min" fits a bar of seven; fourteen bars
+    /// take the number alone. Nothing on an empty day.
     private func tummyLabel(_ d: DayStat) -> String {
-        if d.tummyMin <= 0 { return "" }
-        return span == 7 ? S("describe.minutes", ["n": String(d.tummyMin)]) : String(d.tummyMin)
+        let total = d.tummyMin + d.sunMin
+        if total <= 0 { return "" }
+        return span == 7 ? S("describe.minutes", ["n": String(total)]) : String(total)
     }
 
     private func forecastText(_ f: IntakeForecast) -> some View {

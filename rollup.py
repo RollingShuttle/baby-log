@@ -57,9 +57,9 @@ GROWTH_COLUMNS = ["date", "time", "logged_by", "weight_g", "length_cm", "head_cm
 HEALTH_COLUMNS = ["date", "time", "logged_by", "temp_c", "medicine", "dose", "symptom", "note",
                   "event_id"]
 NOTE_COLUMNS = ["date", "time", "logged_by", "milestone", "note", "event_id"]
-TUMMY_COLUMNS = ["date", "time", "logged_by", "minutes", "note", "event_id"]
+TUMMY_COLUMNS = ["date", "time", "logged_by", "minutes", "activity", "note", "event_id"]
 DAILY_COLUMNS = ["date", "feeds", "bottle_ml", "breast_min", "wet", "dirty", "sleeps",
-                 "sleep_min", "pumps", "pump_ml", "tummy_min"]
+                 "sleep_min", "pumps", "pump_ml", "tummy_min", "sun_min"]
 SHEETS = ["Feeds", "Diapers", "Sleep", "Pumping", "Growth", "Tummy", "Health", "Notes", "Daily"]
 
 
@@ -323,8 +323,9 @@ def describe(ev, unit="ml", now=None):
     if kind == "note":
         return "Milestone" if data.get("milestone") else "Note"
     if kind == "tummy":
+        name = "Sun time" if data.get("activity") == "sun" else "Tummy time"
         m = data.get("minutes")
-        return f"Tummy time {_num(m)} min" if m is not None else "Tummy time"
+        return f"{name} {_num(m)} min" if m is not None else name
     return str(kind or "Entry")
 
 
@@ -481,16 +482,28 @@ def _note_row(ev):
                           ev.get("note") or None, ev["event_id"]]
 
 
+def _activity(ev):
+    """A tummy entry's activity: "sun" for sun time, else "tummy" — null, every entry written
+    before sun time existed, is tummy time."""
+    return "sun" if (ev.get("data") or {}).get("activity") == "sun" else "tummy"
+
+
 def _tummy_row(ev):
-    return _common(ev) + [ev.get("logged_by"), ev["data"].get("minutes"), ev.get("note") or None,
-                          ev["event_id"]]
+    return _common(ev) + [ev.get("logged_by"), ev["data"].get("minutes"), _activity(ev),
+                          ev.get("note") or None, ev["event_id"]]
 
 
-def tummy_minutes(events, day):
-    """The day's tummy time: every tummy entry's minutes added up, an empty one counting 0.
-    Kept out of totals(), which mirrors Core.totals key for key; the phone web app is frozen."""
+def tummy_minutes(events, day, activity="tummy"):
+    """The day's minutes of one activity of the tummy entries ("tummy" or "sun"): their minutes
+    added up, an empty one counting 0. Kept out of totals(), which mirrors Core.totals key for
+    key; the phone web app is frozen."""
     return sum((e.get("data") or {}).get("minutes") or 0
-               for e in on_day(events, day) if e.get("type") == "tummy")
+               for e in on_day(events, day) if e.get("type") == "tummy" and _activity(e) == activity)
+
+
+def sun_minutes(events, day):
+    """The day's sun time, tummy_minutes' twin."""
+    return tummy_minutes(events, day, "sun")
 
 
 def daily_rows(events, d1, d2, now=None):
@@ -516,7 +529,8 @@ def daily_rows(events, d1, d2, now=None):
                     "dirty": t["dirty"], "sleeps": t["sleeps"],
                     "sleep_min": _round_half_up_to(t["sleep_s"] / 60, 1), "pumps": t["pumps"],
                     "pump_ml": t["pump_ml"],
-                    "tummy_min": _round_half_up_to(tummy_minutes(by_day.get(date, []), date), 1)})
+                    "tummy_min": _round_half_up_to(tummy_minutes(by_day.get(date, []), date), 1),
+                    "sun_min": _round_half_up_to(sun_minutes(by_day.get(date, []), date), 1)})
         day += timedelta(days=1)
     return out
 
@@ -572,7 +586,9 @@ def build(journal, output_folder, backup_dir, keep=30):
         ["WARNING", "Generated file. Rewritten from the journal whenever it changes — "
                     "do not hand-edit, changes will be lost. Correct entries in the app."],
         ["minutes", "*_min columns are seconds / 60 rounded to one place"],
-        ["tummy", "Tummy minutes are as entered; Daily tummy_min adds up the day's entries"],
+        ["tummy", "Tummy minutes are as entered; activity is tummy (tummy time) or sun (sun time), "
+                  "an entry from before sun time counting as tummy; Daily tummy_min and sun_min "
+                  "add up the day's entries of each"],
         ["daily", "one row per local date from the first entry to today; zeros when empty"],
     ], {"field": 12, "value": 90})
 
@@ -693,18 +709,25 @@ def _diaper_table(diapers):
     return f"<table class=\"diapers\">{head}{''.join(rows)}</table>"
 
 
-# The Type cell is the type capitalised ("Health"); a type whose name says too little gets a word.
+# The Type cell is the type capitalised ("Health"); a type whose name says too little gets a word,
+# and a tummy entry is named by its activity.
 OTHER_TYPE = {"tummy": "Tummy time"}
+
+
+def _type_name(ev):
+    kind = str(ev.get("type", ""))
+    if kind == "tummy" and _activity(ev) == "sun":
+        return "Sun time"
+    return OTHER_TYPE.get(kind, kind.capitalize())
 
 
 def _other_table(others, unit, now):
     head = "<tr><th>Time</th><th>Type</th><th>Details</th><th>By</th><th>Note</th></tr>"
     rows = []
     for ev in others:
-        kind = str(ev.get("type", ""))
         rows.append(
             f"<tr><td class=\"time\">{_esc(fmt_time(ev['time']))}</td>"
-            f"<td>{_esc(OTHER_TYPE.get(kind, kind.capitalize()))}</td>"
+            f"<td>{_esc(_type_name(ev))}</td>"
             f"<td>{_esc(describe(ev, unit, now))}</td>"
             f"<td>{_esc(ev.get('logged_by'))}</td>"
             f"<td>{_esc(ev.get('note'))}</td></tr>")

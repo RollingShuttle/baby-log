@@ -22,7 +22,8 @@ struct DayStat: Identifiable {
     let wetHours: [Double]
     let dirtyHours: [Double]
     let intake: [IntakePoint] // cumulative ml through the day, (0, 0) first; a past day ends at 24
-    let tummyMin: Int         // the day's tummy-time minutes, summed, half up
+    let tummyMin: Int         // the day's tummy-time minutes, summed, half up (sun time not counted)
+    let sunMin: Int           // the day's sun-time (晒太阳) minutes, summed, half up
     var id: String { day }
 }
 
@@ -353,8 +354,11 @@ final class AppModel: ObservableObject {
             let lastHour = intake.last?.hour ?? 0
             intake.append(IntakePoint(id: timed.count + 1, hour: isToday ? max(now, lastHour) : 24, ml: running))
             // No minutes counts 0. Capped before Int(), which traps on a huge double.
-            let tummy = todays.filter { $0.type == "tummy" }.reduce(0.0) { sum, rec in
-                sum + max(0, rec.number("minutes") ?? 0)
+            var tummy = 0.0
+            var sun = 0.0
+            for rec in todays where rec.type == "tummy" {
+                let m = max(0, rec.number("minutes") ?? 0)
+                if rec.isSun { sun += m } else { tummy += m }
             }
             let parts = day.split(separator: "-")
             let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)" : day
@@ -364,7 +368,8 @@ final class AppModel: ObservableObject {
                                wetHours: diapers.filter { $0.wet }.compactMap { hourOf($0) },
                                dirtyHours: diapers.filter { $0.dirty }.compactMap { hourOf($0) },
                                intake: intake,
-                               tummyMin: Int(min(tummy, 1_000_000).rounded())))
+                               tummyMin: Int(min(tummy, 1_000_000).rounded()),
+                               sunMin: Int(min(sun, 1_000_000).rounded())))
         }
         return out
     }
@@ -434,8 +439,11 @@ final class AppModel: ObservableObject {
             if let h = rec.number("head_cm"), h > 0 { parts.append(S("describe.head", ["head": S("amount.cm", ["n": EntryDraft.trim(h)])])) }
             return parts.isEmpty ? S("tab.growth") : parts.joined(separator: " · ")
         case "tummy":
-            if let m = rec.number("minutes") { return S("describe.tummy", ["n": EntryDraft.minutesString(m)]) }
-            return S("type.tummy")
+            if let m = rec.number("minutes") {
+                let n = EntryDraft.minutesString(m)
+                return rec.isSun ? S("describe.sun", ["n": n]) : S("describe.tummy", ["n": n])
+            }
+            return rec.isSun ? S("tummy.sun") : S("type.tummy")
         default:
             return typeName(rec.type)
         }
@@ -461,7 +469,7 @@ final class AppModel: ObservableObject {
         case "sleep": return "moon.zzz.fill"
         case "pump": return "arrow.down.circle"
         case "growth": return "scalemass"
-        case "tummy": return "figure.play"
+        case "tummy": return rec.isSun ? "sun.max.fill" : "figure.play"
         default: return "cross.case"
         }
     }
@@ -470,7 +478,7 @@ final class AppModel: ObservableObject {
         case "feed": return .blue
         case "diaper": return rec.dirty ? .brown : .teal
         case "sleep": return .indigo
-        case "tummy": return .green
+        case "tummy": return rec.isSun ? .orange : .green
         default: return .secondary
         }
     }
@@ -500,9 +508,17 @@ final class AppModel: ObservableObject {
                                    "length_cm": orNull(lengthCm), "head_cm": orNull(headCm)]
         write(type: "growth", time: time, data: data, note: note, editing: editing)
     }
-    /// Tummy time (抬头): when it happened is the entry's time, how long is `minutes`.
-    func logTummy(minutes: Double?, time: Date, note: String, editing: Record? = nil) {
-        write(type: "tummy", time: time, data: ["minutes": orNull(minutes)], note: note, editing: editing)
+    /// Tummy time (抬头) or sun time (晒太阳), `activity` "tummy" or "sun": when it happened is
+    /// the entry's time, how long is `minutes`.
+    func logTummy(activity: String, minutes: Double?, time: Date, note: String, editing: Record? = nil) {
+        let sun = activity == "sun"
+        let written: String = sun ? "sun" : "tummy"
+        let data: [String: Any] = ["minutes": orNull(minutes), "activity": written]
+        let saved = write(type: "tummy", time: time, data: data, note: note, editing: editing)
+        // The toast names what was logged: sun time is a tummy entry, but not tummy time.
+        if sun && saved != nil {
+            lastMessage = S("toast.saved", ["type": S("tummy.sun"), "time": timeText(time)])
+        }
     }
     /// An edit starts from the entry's own data, so what the PC recorded (colour, rash...) stays.
     @discardableResult
@@ -545,7 +561,8 @@ final class AppModel: ObservableObject {
         body["reason"] = reason
         body["edited_by"] = orNull(label)
         stampAndWrite(&body)
-        lastMessage = S("toast.deletedType", ["type": typeName(rec.type), "time": timeText(rec.instant)])
+        lastMessage = S("toast.deletedType", ["type": rec.isSun ? S("tummy.sun") : typeName(rec.type),
+                                              "time": timeText(rec.instant)])
     }
 
     @discardableResult
@@ -610,7 +627,7 @@ final class AppModel: ObservableObject {
         case "growth":
             return ["weight_g": NSNull(), "length_cm": NSNull(), "head_cm": NSNull()]
         case "tummy":
-            return ["minutes": NSNull()]
+            return ["minutes": NSNull(), "activity": NSNull()]
         default:
             return [:]
         }

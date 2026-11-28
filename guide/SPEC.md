@@ -186,7 +186,7 @@ preserved by readers.
 | `sleep` | `{"where": string\|null, "timer": {"running": true} \| null}` |
 | `pump` | `{"left_ml": number\|null, "right_ml": number\|null, "minutes": number\|null}` |
 | `growth` | `{"weight_g": number\|null, "length_cm": number\|null, "head_cm": number\|null}` |
-| `tummy` | `{"minutes": number\|null}` — tummy time (抬头, added 23 Nov 2026): `time` is when it happened, `minutes` how long; no `end`. A day's tummy time is the sum of its entries' minutes (null counts 0), by the entry's local date |
+| `tummy` | `{"minutes": number\|null, "activity": "tummy"\|"sun"\|null}` — tummy time (抬头, added 23 Nov 2026) and sun time (晒太阳, `activity` added 28 Nov 2026): `time` is when it happened, `minutes` how long; no `end`. `activity` null — every entry written before sun time, absent in their files — means tummy time; new writes say `"tummy"` or `"sun"`. A day's tummy time is the sum of the minutes of its entries whose `activity` is not `"sun"`, its sun time the sum of those with `"sun"` (null minutes count 0), by the entry's local date |
 | `health` | `{"temp_c": number\|null, "medicine": string\|null, "dose": string\|null, "symptom": string\|null}` — vitamin D is a medicine named `Vitamin D`. |
 | `note` | `{"milestone": bool}` |
 
@@ -474,9 +474,13 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   within 2 minutes of the previous diaper logged from this device does not write; it opens that
   entry's editor with the line "Same as the 03:12 one? Save adds to it · Log another adds a new
   one". Every Delete shows a 6-second `Deleted · Undo` toast (Undo restores).
-- **Trends**: daily totals table for the last 14 days with targets, and the 24-hour rhythm chart
-  (inline SVG, no library: feeds as bars by start time and breast length, wet/dirty as dots, night
-  shaded) for the last 7 days.
+- **Trends**: daily totals table for the last 14 days with targets (its last two columns *Tummy
+  min* and *Sun min*), *Tummy time & sun per day* (a stacked bar per day for the last 14 days,
+  tummy time below in the teal and sun time above in gold, the day's total in minutes on top, a
+  *Tummy time* / *Sun time* legend), and the 24-hour rhythm chart (inline SVG, no library: feeds
+  as bars by start time and breast length, wet/dirty as dots, night shaded) for the last 7 days.
+  **More ▾** has *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
+  *Sun time* switch sets `activity`.
 - **Growth**: the weight-for-age chart (WS/T 423—2022 percentile curves for the child's sex, the
   child's weights, a 0–6 / 0–12 / 0–24 months / 0–7 years switch, the latest weight's
   percentile and Table 1 rating), then the weight/length/head list with change from birth
@@ -739,10 +743,12 @@ than aborting.
 (`date time end logged_by breast_min left_min right_min bottle_ml formula formula_ml breast_milk_ml made_ml
 leftover_ml note event_id` — `formula` is the portions' distinct formula names joined with ` + `), `Diapers` (`date time logged_by wet dirty color texture size rash
 blowout washed note event_id`), `Sleep` (`date start end minutes where logged_by note event_id`),
-`Pumping`, `Growth`, `Tummy` (`date time logged_by minutes note event_id`), `Health`, `Notes`, and
-`Daily` (`date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min`) —
-one row for every local date from the first event to today, zeros when empty; `*_min` columns are
-`round(seconds / 60, 1)`, except `tummy_min`, the day's tummy-time minutes added up.
+`Pumping`, `Growth`, `Tummy` (`date time logged_by minutes activity note event_id` — `activity`
+is `tummy` or `sun`, a null one written as `tummy`), `Health`, `Notes`, and
+`Daily` (`date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min
+sun_min`) — one row for every local date from the first event to today, zeros when empty; `*_min`
+columns are `round(seconds / 60, 1)`, except `tummy_min` and `sun_min`, the day's tummy-time and
+sun-time minutes added up (`rollup.tummy_minutes`, `rollup.sun_minutes`).
 
 `rollup.day_sheet_html(child, events, date, settings) -> str` is the **one renderer**:
 `/print/day/<date>` returns it and `/api/daysheet/<date>` writes it to `Day sheets/<date>.html`.

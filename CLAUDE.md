@@ -77,7 +77,7 @@ and the JS tests skip with a message without it. The suite must never depend on 
 
 ## State as of 24 Sep 2026
 
-**Built and committed, 595 tests passing** (`python -m unittest discover -s tests`): `store.py` (the journal, defensive
+**Built and committed, 601 tests passing** (`python -m unittest discover -s tests`): `store.py` (the journal, defensive
 reader, index keyed by path/size/mtime), `docs/core.js` (shared logic; `test_core.py` runs the
 whole fixture under Node), `app.py` (every §6.1 route, the debounced `Rollup` worker: startup,
 20 s after an API write, and a 60 s scan for files the phones dropped through OneDrive),
@@ -243,3 +243,9 @@ Workbook sheet **Tummy** (after Growth) and Daily `tummy_min` (`rollup.tummy_min
 Trends card *Tummy time per day* and a *Tummy min* column. iPhone: … → 抬头, `AppModel.logTummy`,
 `DayStat.tummyMin`, a bar chart on Trends → Feeding. The PC exe must be rebuilt before a phone
 logs one, as for `washed`.
+
+**28 Nov 2026 — sun time (晒太阳)** is the same `tummy` type with `activity: "sun"` (enum
+`activity` tummy|sun, null = tummy, the old entries; new writes are explicit). Describe "Sun time
+20 min"; Tummy sheet `activity` column, Daily `sun_min`; the PC's More ▾ → Sun time and a
+Tummy/Sun switch in the editor; the iPhone's … → 晒太阳 and a 抬头/晒太阳 picker; Trends shows
+stacked tummy + sun bars per day. `docs/sw.js` v12.

@@ -56,7 +56,7 @@ DEFAULTS = {
     "pump": {"left_ml": None, "right_ml": None, "minutes": None},
     "growth": {"weight_g": None, "length_cm": None, "head_cm": None},
     "health": {"temp_c": None, "medicine": None, "dose": None, "symptom": None},
-    "tummy": {"minutes": None},
+    "tummy": {"minutes": None, "activity": None},
     "note": {"milestone": False},
 }
 
@@ -66,6 +66,7 @@ ENUMS = {
     "color": ("black", "dark_green", "green", "yellow", "brown", "other"),
     "texture": ("sticky", "seedy", "soft", "solid", "watery"),
     "size": ("small", "medium", "large"),
+    "activity": ("tummy", "sun"),
 }
 
 CHILD_TARGETS = {"feeds_per_day": None, "wet_per_day": None, "dirty_per_day": None}
@@ -259,6 +260,13 @@ def _check_note(d):
     _bool(d["milestone"], "milestone")
 
 
+def _check_tummy(d):
+    # One entry type for the baby's daytime activities: tummy time (activity null or "tummy",
+    # the original meaning) and sun time ("sun"), both counted in minutes.
+    _amount(d["minutes"], "minutes")
+    _enum(d["activity"], "activity", "activity")
+
+
 _CHECKS = {
     "feed": _check_feed,
     "diaper": _check_diaper,
@@ -267,7 +275,7 @@ _CHECKS = {
     "growth": _check_amounts(("weight_g", "length_cm", "head_cm")),
     "health": _check_health,
     "note": _check_note,
-    "tummy": _check_amounts(("minutes",)),
+    "tummy": _check_tummy,
 }
 
 

@@ -21,6 +21,7 @@ const Core = (() => {
     color: ["black", "dark_green", "green", "yellow", "brown", "other"],
     texture: ["sticky", "seedy", "soft", "solid", "watery"],
     size: ["small", "medium", "large"],
+    activity: ["tummy", "sun"],
   };
   // The one filename rule (§3.1). The revision is written without padding, so "r01" is not a
   // journal file and must not be read as one — hence [1-9]\d* rather than \d+.
@@ -39,7 +40,7 @@ const Core = (() => {
     growth: { weight_g: null, length_cm: null, head_cm: null },
     health: { temp_c: null, medicine: null, dose: null, symptom: null },
     note: { milestone: false },
-    tummy: { minutes: null },
+    tummy: { minutes: null, activity: null },
   };
   // What each key may hold. "num" is null or a finite number >= 0; the three compound kinds
   // (breast, bottles, the timers) have their own checks below.
@@ -52,7 +53,7 @@ const Core = (() => {
     growth: { weight_g: "num", length_cm: "num", head_cm: "num" },
     health: { temp_c: "num", medicine: "str", dose: "str", symptom: "str" },
     note: { milestone: "bool" },
-    tummy: { minutes: "num" },
+    tummy: { minutes: "num", activity: "enum:activity" },
   };
   const BREAST = { left_s: "num", right_s: "num", total_s: "num", last_side: "enum:side", approx: "bool" };
 
@@ -531,8 +532,10 @@ const Core = (() => {
       }
       case "note":
         return data.milestone ? "Milestone" : "Note";
-      case "tummy":
-        return data.minutes != null ? `Tummy time ${data.minutes} min` : "Tummy time";
+      case "tummy": {
+        const name = data.activity === "sun" ? "Sun time" : "Tummy time";
+        return data.minutes != null ? `${name} ${data.minutes} min` : name;
+      }
       default:
         return String((ev && ev.type) || "Entry");
     }

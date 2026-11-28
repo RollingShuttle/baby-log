@@ -759,6 +759,11 @@
       "where": "Core.describe of a running sleep",
       "zh-Hans": "已睡 {duration}"
     },
+    "describe.sun": {
+      "en": "Sun time {n} min",
+      "where": "sun time (晒太阳), the tummy entry's second activity: Core.describe / AppModel.describe with minutes",
+      "zh-Hans": "晒太阳 {n} 分钟"
+    },
     "describe.tummy": {
       "en": "Tummy time {n} min",
       "where": "tummy time (抬头): Core.describe / AppModel.describe with minutes",
@@ -2889,6 +2894,11 @@
       "where": "Trends / Daily column (PC)",
       "zh-Hans": "睡觉次数"
     },
+    "trends.colSun": {
+      "en": "Sun min",
+      "where": "Trends: the Last 14 days table column (PC)",
+      "zh-Hans": "晒太阳分钟"
+    },
     "trends.colTummy": {
       "en": "Tummy min",
       "where": "tummy time (抬头): Trends: the Last 14 days table column (PC)",
@@ -3014,10 +3024,20 @@
       "where": "tummy time (抬头): Trends: the bar chart of minutes per day (PC and iPhone)",
       "zh-Hans": "每天抬头时间"
     },
+    "trends.tummySunPerDay": {
+      "en": "Tummy time & sun per day",
+      "where": "Trends: the stacked bar chart of tummy and sun minutes per day (PC and iPhone)",
+      "zh-Hans": "每天抬头和晒太阳时间"
+    },
     "tummy.minutes": {
       "en": "Minutes",
       "where": "tummy time (抬头): the editor's minutes field",
       "zh-Hans": "分钟"
+    },
+    "tummy.sun": {
+      "en": "Sun time",
+      "where": "sun time (晒太阳), the tummy entry's second activity: the menu item / switch option and its entry name",
+      "zh-Hans": "晒太阳"
     },
     "type.bath": {
       "en": "Bath",

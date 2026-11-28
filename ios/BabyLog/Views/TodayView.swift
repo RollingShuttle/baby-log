@@ -115,6 +115,11 @@ struct TodayView: View {
                     Label(S("log.tummy"), systemImage: "figure.play")
                 }
                 Button {
+                    draft = EntryDraft(kind: "tummy", activity: "sun")
+                } label: {
+                    Label(S("tummy.sun"), systemImage: "sun.max.fill")
+                }
+                Button {
                     draft = EntryDraft(kind: "note")
                 } label: {
                     Label(S("log.note"), systemImage: "note.text")
