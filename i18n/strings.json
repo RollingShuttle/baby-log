@@ -719,6 +719,11 @@
       "where": "Core.describe: a feed with a running timer and nothing recorded yet",
       "zh-Hans": "喂奶中"
     },
+    "describe.formulaAmount": {
+      "en": "{amount} formula",
+      "where": "Core.describe of a formula feed without a name, e.g. 135 ml formula (PC tiles)",
+      "zh-Hans": "{amount} 配方奶"
+    },
     "describe.head": {
       "en": "Head {head}",
       "where": "Core.describe of a growth entry; {head} is amount.cm",

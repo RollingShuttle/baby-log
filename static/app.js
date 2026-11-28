@@ -111,6 +111,29 @@ function alignHeads(table) {
     if (heads[i] && td.classList.contains("t-num")) heads[i].classList.add("t-num");
   });
 }
+// Words shown as a list ("large, rash, bottom washed"), each its own text node: the Chinese page
+// translates whole text nodes only, so one joined string stayed English. Chinese lists use 、.
+function wordList(words) {
+  const sep = document.documentElement.lang === "zh-Hans" ? "、" : ", ";
+  const out = [];
+  words.forEach((w, i) => { if (i) out.push(sep); out.push(el("span", {}, w)); });
+  return out;
+}
+// Core.describe's text ("Wet + dirty · large, bottom washed") cut at its separators, for the
+// same reason: each piece is then a string of the table and translates on its own.
+function describeNodes(text) {
+  const out = [];
+  String(text).split(" · ").forEach((part, i) => {
+    if (i) out.push(" · ");
+    out.push(...wordList(part.split(", ")));
+  });
+  return out;
+}
+// "08:00 · Wet + dirty · rash · Dad" under the Last feed / Last diaper tiles.
+function tileSub(ev) {
+  return [Core.fmtTime(ev.time), " · ", ...describeNodes(Core.describe(ev, unit())),
+    ...(ev.logged_by ? [" · ", el("span", {}, ev.logged_by)] : [])];
+}
 const SVG_NS = "http://www.w3.org/2000/svg";
 function svg(tag, props = {}, ...kids) {
   const n = document.createElementNS(SVG_NS, tag);
@@ -471,13 +494,13 @@ function renderNow() {
       lf ? el("span", { class: "tile-big", "data-since": feedRunning ? null : lf.time },
         feedRunning ? "Feeding now" : `${Core.sinceText(now - ms(lf.time))} ago`)
         : el("span", { class: "tile-big" }, "—"),
-      el("span", { class: "tile-sub" }, lf ? `${Core.fmtTime(lf.time)} · ${Core.describe(lf, unit())}${lf.logged_by ? ` · ${lf.logged_by}` : ""}` : "No feed yet")),
+      el("span", { class: "tile-sub" }, lf ? tileSub(lf) : "No feed yet")),
     el("button", { class: "tile tile-diaper", type: "button", disabled: !ld,
       onclick: () => ld && openEditor({ event: ld }) },
       el("span", { class: "tile-label" }, "Last diaper"),
       ld ? el("span", { class: "tile-big", "data-since": ld.time }, `${Core.sinceText(now - ms(ld.time))} ago`)
         : el("span", { class: "tile-big" }, "—"),
-      el("span", { class: "tile-sub" }, ld ? `${Core.fmtTime(ld.time)} · ${Core.describe(ld, unit())}${ld.logged_by ? ` · ${ld.logged_by}` : ""}` : "No diaper yet"))));
+      el("span", { class: "tile-sub" }, ld ? tileSub(ld) : "No diaper yet"))));
 
   // Every running feed or sleep, whichever device started it.
   const runs = running();
@@ -624,7 +647,7 @@ function renderDaySheet() {
       cell(ev, "t-time", Core.fmtTime(ev.time)),
       cell(ev, "", glyph(dd.wet, "wet")),
       cell(ev, "", glyph(dd.dirty, "dirty", STOOL[dd.color] || "var(--dirty)")),
-      cell(ev, "", extra.join(", ")), byCell(ev), noteCell(ev));
+      cell(ev, "", wordList(extra)), byCell(ev), noteCell(ev));
   };
   const table = (heads, rows, empty) => el("table", {},
     el("thead", {}, el("tr", {}, ...heads.map((h) => el("th", {}, h)))),
