@@ -306,9 +306,10 @@ The numbers live in `static/growth_wfa.json` (the iPhone carries the same file);
 
 ### Language and updates on the PC
 
-Settings → **This app**: **Language** is *Follow this PC* (Chinese when Windows is in
-Chinese), *English* or *简体中文*; the page reloads in that language. Anything not yet in the
-string table stays in English.
+Settings → **This app**: **Language** is *简体中文* (the default) or *English*; the page reloads in
+that language. The choice is kept by the app itself (in its settings, beside the journal
+settings), so every window, a browser tab and the app after an update or a reinstall all open
+in it. Anything not yet in the string table stays in English.
 
 The same card checks GitHub each time Settings is first opened and says *Up to date* or
 *N update(s) available*. **Update now** opens a small window that downloads the new code and

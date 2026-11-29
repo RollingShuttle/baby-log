@@ -2279,10 +2279,15 @@ async function loadDeleted() {
 // once when Settings is first opened; Update hands off to tools/update.py, which closes this
 // app, rebuilds it and opens it again.
 function appCard() {
-  const lang = el("select", { onchange: (x) => { I18n.setChoice(x.target.value); location.reload(); } },
-    el("option", { value: "", selected: I18n.choice() === "" }, "Follow this PC"),
-    el("option", { value: "en", selected: I18n.choice() === "en" }, "English"),
-    el("option", { value: "zh-Hans", selected: I18n.choice() === "zh-Hans" }, "简体中文"));
+  // Saved in the app's settings (every window follows it) and copied into this browser.
+  const lang = el("select", { onchange: async (x) => {
+      const v = x.target.value;
+      try { await postJSON("/api/settings", { lang: v }); } catch (e) { showStatus("err", e.message); }
+      I18n.setChoice(v);
+      location.reload();
+    } },
+    el("option", { value: "zh-Hans", selected: I18n.resolved() === "zh-Hans" }, "简体中文"),
+    el("option", { value: "en", selected: I18n.resolved() === "en" }, "English"));
   const line = el("span", { class: "muted small" }, "");
   const now = el("button", { class: "primary", type: "button", onclick: async (x) => {
     x.target.disabled = true;

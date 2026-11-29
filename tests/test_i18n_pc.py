@@ -79,7 +79,8 @@ class TestUnderNode(unittest.TestCase):
         self.assertIn("3:00 PM", got["nested"])
         self.assertEqual(got["name"], "Yisen")
         self.assertEqual(got["date"], "2026-11-13 10:20")
-        self.assertEqual((got["zhSystem"], got["enSystem"]), ("zh-Hans", "en"))
+        # Chinese by default, whatever Windows says, until English is chosen.
+        self.assertEqual((got["zhSystem"], got["enSystem"]), ("zh-Hans", "zh-Hans"))
         self.assertEqual(got["zhDay"], "2026年11月1日 周日")
         self.assertEqual(got["zhDayTime"], "2026年11月13日 周五 21:02")
 

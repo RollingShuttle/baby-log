@@ -4,8 +4,9 @@
    i18n/strings.json (the same table the iPhone app reads), including entries with {placeholders},
    and keeps doing so as the page redraws, through a MutationObserver. That way no line of app.js
    has to change for a label to be translated, and a label missing from the table simply stays in
-   English. The choice is per PC: localStorage "bl.pc.lang" is "", "en" or "zh-Hans"; "" follows
-   Windows' language. */
+   English. Chinese is the default. The choice is kept in the app's settings (GET/POST
+   /api/settings, key "lang"), so every window and browser on this PC shows the same language;
+   localStorage "bl.pc.lang" is only a copy, read before the page draws so English never flashes. */
 (function (root) {
   "use strict";
   const KEY = "bl.pc.lang";
@@ -18,12 +19,26 @@
   function setChoice(v) {
     try { root.localStorage.setItem(KEY, v); } catch (e) { /* private window: stays English */ }
   }
-  /** "en" or "zh-Hans": the stored choice, else the system language. */
-  function resolved(systemLang) {
+  /** "en" or "zh-Hans": the stored choice, else Chinese (no longer Windows' language: the app
+      window reports English on an English Windows, and the family reads Chinese). */
+  function resolved() {
     const c = choice();
-    if (c) return c;
-    const nav = systemLang != null ? systemLang : (root.navigator && root.navigator.language) || "";
-    return String(nav).toLowerCase().indexOf("zh") === 0 ? "zh-Hans" : "en";
+    return c === "en" || c === "zh-Hans" ? c : "zh-Hans";
+  }
+  /** The settings file is the record; the copy here may be missing or stale (another window
+      changed it, the cache was cleared). When they differ, take the file's and reload once. */
+  function syncFromServer(current) {
+    if (!root.fetch) return;
+    root.fetch("/api/settings", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        const lang = j && j.settings && j.settings.lang;
+        if (lang !== "en" && lang !== "zh-Hans") return;
+        if (choice() !== lang) setChoice(lang);
+        // Reload only when the copy really took, or a blocked localStorage would loop.
+        if (lang !== current && choice() === lang) root.location.reload();
+      })
+      .catch(() => { /* an old server or none: keep the copy */ });
   }
 
   // Dates the Chinese way. The shared core.js (also the frozen phone web app) keeps its
@@ -116,6 +131,7 @@
     const lang = resolved();
     const doc = root.document;
     doc.documentElement.lang = lang === "zh-Hans" ? "zh-Hans" : "en";
+    syncFromServer(lang);
     if (lang !== "zh-Hans") return;
     // Before the first await: app.js has not drawn anything yet, so every date comes out Chinese.
     // core.js declares Core with a top-level const, which is a global name but not a window

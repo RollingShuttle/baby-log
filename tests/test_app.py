@@ -234,12 +234,20 @@ class TestConfig(AppCase):
 
 
 class TestSettings(AppCase):
+    def test_the_language_is_kept_by_the_app(self):
+        """Chinese unless English is picked; the choice lives in the settings file, not the browser."""
+        self.assertEqual(self.c.get("/api/settings").get_json()["settings"]["lang"], "zh-Hans")
+        self.assertEqual(self.c.post("/api/settings", json={"lang": "en"}).status_code, 200)
+        self.assertEqual(self.c.get("/api/settings").get_json()["settings"]["lang"], "en")
+        self.assertEqual(self.c.post("/api/settings", json={"lang": "fr"}).status_code, 400)
+
     def test_defaults_are_exactly_the_spec_keys(self):
         s = self.c.get("/api/settings").get_json()["settings"]
         self.assertEqual(s, {"label": "", "units": "ml", "made_units": "ml", "step_ml": None,
                              "quick_mode": "range",
                              "quick_custom": [], "quick_from": 50, "quick_to": 100, "quick_step": 10,
-                             "night_from": "21:00", "night_to": "07:00", "child_id": None})
+                             "night_from": "21:00", "night_to": "07:00", "child_id": None,
+                             "lang": "zh-Hans"})
 
     def test_quick_range_keys_are_saved_and_shown_in_config(self):
         # The range moves up the week his feeds do (SPEC 8.1): the editor saves from/to/step the

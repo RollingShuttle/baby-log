@@ -104,6 +104,9 @@ SETTINGS_DEFAULTS = {
     "quick_custom": [],
     "quick_from": 50, "quick_to": 100, "quick_step": 10,
     "night_from": "21:00", "night_to": "07:00", "child_id": None,
+    # The PC page's language, kept here rather than only in the browser so a new window, another
+    # browser or a cleared cache still opens in it. Chinese unless the owner picks English.
+    "lang": "zh-Hans",
 }
 
 # The rhythm of the background rollup (§6.1). The scan is what picks up the phones' files.
@@ -173,6 +176,8 @@ def validate_settings(patch):
         # still stored as whole ml, and the leftover and the amount drunk stay in `units`.
         if k == "made_units" and v not in ("ml", "oz"):
             raise ValueError("made_units must be ml or oz")
+        if k == "lang" and v not in ("zh-Hans", "en"):
+            raise ValueError("lang must be zh-Hans or en")
         if k == "step_ml" and v is not None and (not _is_number(v) or v <= 0):
             raise ValueError("step_ml must be null or a number > 0")
         if k == "quick_mode" and v not in ("recent", "range", "custom"):
