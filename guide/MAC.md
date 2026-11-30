@@ -149,7 +149,8 @@ English, 简体中文). Sync runs when the app opens, two seconds after every sa
 pull-to-refresh or a tap on the pill.
 
 Added since: Undo on one-tap diapers, and a **Bottom washed · 洗屁股** button beside it (also a
-toggle in the diaper sheet); weight, length and head entries; **Tummy time · 抬头** and
+toggle in the diaper sheet, which now also has the PC's stool details for a dirty diaper: colour,
+texture, amount, rash, blowout); weight, length and head entries; **Tummy time · 抬头** and
 **Sun time · 晒太阳** in the *…* menu (minutes, with 5–30 chips; a switch at the top of the sheet
 moves an entry between the two) and their minutes-per-day chart on Trends, stacked; the previous feed and
 typed amounts in the feed sheet, with **Made** and **leftover** (both typed fills the amount

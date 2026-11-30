@@ -427,7 +427,9 @@ final class AppModel: ObservableObject {
             return text
         case "diaper":
             let kind = rec.wet && rec.dirty ? S("describe.wetDirty") : (rec.dirty ? S("log.dirty") : S("log.wet"))
-            return rec.washed ? kind + " · " + S("describe.washed") : kind
+            var words = DiaperDetails(record: rec).words
+            if rec.washed { words.append(S("describe.washed")) }
+            return words.isEmpty ? kind : kind + " · " + words.joined(separator: DiaperDetails.separator)
         case "note":
             return rec.note.isEmpty ? S("log.note") : rec.note
         case "growth":
@@ -522,11 +524,21 @@ final class AppModel: ObservableObject {
     }
     /// An edit starts from the entry's own data, so what the PC recorded (colour, rash...) stays.
     @discardableResult
-    func logDiaper(wet: Bool, dirty: Bool, washed: Bool = false, time: Date, note: String, editing: Record? = nil) -> Record? {
+    func logDiaper(wet: Bool, dirty: Bool, washed: Bool = false, details: DiaperDetails? = nil,
+                   time: Date, note: String, editing: Record? = nil) -> Record? {
         var data = editing?.data ?? [:]
         data["wet"] = wet
         data["dirty"] = dirty
         data["washed"] = washed
+        // The sheet passes every detail; the one-tap buttons, Siri and the watch pass none and
+        // keep whatever the entry already had.
+        if let det = details {
+            data["color"] = det.color.map { $0 as Any } ?? NSNull()
+            data["texture"] = det.texture.map { $0 as Any } ?? NSNull()
+            data["size"] = det.size.map { $0 as Any } ?? NSNull()
+            data["rash"] = det.rash
+            data["blowout"] = det.blowout
+        }
         return write(type: "diaper", time: time, data: data, note: note, editing: editing)
     }
     /// The toast's 洗屁股 after a one-tap diaper: the same diaper again with the bottom washed,

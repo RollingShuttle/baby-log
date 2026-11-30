@@ -19,6 +19,7 @@ struct EntryDraft: Identifiable {
     var wet: Bool
     var dirty: Bool
     var washed: Bool            // the bottom washed at this change
+    var details: DiaperDetails  // colour, texture, amount, rash, blowout
     var weightText: String      // grams
     var lengthText: String      // cm
     var headText: String        // cm
@@ -41,6 +42,7 @@ struct EntryDraft: Identifiable {
         wet = true
         dirty = false
         washed = false
+        details = DiaperDetails()
         weightText = ""
         lengthText = ""
         headText = ""
@@ -65,6 +67,7 @@ struct EntryDraft: Identifiable {
         wet = rec.wet
         dirty = rec.dirty
         washed = rec.washed
+        details = DiaperDetails(record: rec)
         weightText = rec.number("weight_g").map { String(Int($0.rounded())) } ?? ""
         lengthText = rec.number("length_cm").map { EntryDraft.trim($0) } ?? ""
         headText = rec.number("head_cm").map { EntryDraft.trim($0) } ?? ""
@@ -312,7 +315,7 @@ struct EntrySheet: View {
             TextField(S("feed.formulaNamePlaceholder"), text: $d.formula)
         }
     }
-    private var diaperSection: some View {
+    @ViewBuilder private var diaperSection: some View {
         Section(S("type.diaper")) {
             Picker(S("type.diaper"), selection: diaperKind) {
                 Text(S("log.wet")).tag(0)
@@ -322,6 +325,20 @@ struct EntrySheet: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             Toggle(S("diaper.washed"), isOn: $d.washed)
+            Toggle(S("diaper.rash"), isOn: $d.details.rash)
+        }
+        // The stool's details, as the PC records them; only for a dirty diaper.
+        if d.dirty {
+            Section(S("diaper.colour")) {
+                OptionChips(options: DiaperDetails.colors, selected: $d.details.color)
+            }
+            Section(S("diaper.texture")) {
+                OptionChips(options: DiaperDetails.textures, selected: $d.details.texture)
+            }
+            Section(S("diaper.size")) {
+                OptionChips(options: DiaperDetails.sizes, selected: $d.details.size)
+                Toggle(S("diaper.blowout"), isOn: $d.details.blowout)
+            }
         }
     }
     private var growthSection: some View {
@@ -386,7 +403,16 @@ struct EntrySheet: View {
         case "feed":
             model.logFeed(ml: d.ml, formula: d.formula, made: d.made, left: d.left, time: d.time, note: d.note, editing: d.editing)
         case "diaper":
-            model.logDiaper(wet: d.wet || !d.dirty, dirty: d.dirty, washed: d.washed, time: d.time, note: d.note, editing: d.editing)
+            // Stool details belong to a dirty diaper; switched to wet only, they are cleared.
+            var details = d.details
+            if !d.dirty {
+                details.color = nil
+                details.texture = nil
+                details.size = nil
+                details.blowout = false
+            }
+            model.logDiaper(wet: d.wet || !d.dirty, dirty: d.dirty, washed: d.washed, details: details,
+                            time: d.time, note: d.note, editing: d.editing)
         case "note":
             model.logNote(text: d.note, time: d.time, editing: d.editing)
         case "growth":
