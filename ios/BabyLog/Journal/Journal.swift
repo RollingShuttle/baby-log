@@ -21,12 +21,15 @@ private final class ScanResults: @unchecked Sendable {
 }
 
 /// The local mirror of the OneDrive app folder (the same children/ and events/<day>/ files)
-/// plus an outbox of the files this phone wrote and has not uploaded yet. Files are immutable
-/// (CLAUDE.md rule 1): a change is a new file, and sync only ever copies files across.
-/// Reading and parsing files is static and thread-safe so it can run off the main thread;
-/// the index itself belongs to the main thread.
+/// plus an outbox of the files this phone wrote and has not uploaded yet; or, with
+/// `init(folder:)`, the iCloud folder the user chose, read and written in place with no outbox
+/// (FolderStore). Files are immutable (CLAUDE.md rule 1): a change is a new file, and sync only
+/// ever copies files across. Reading and parsing files is static and thread-safe so it can run
+/// off the main thread; the index itself belongs to the main thread.
 final class Journal {
     let root: URL
+    /// The chosen iCloud folder: only children/ and events/ files are ever written into it.
+    let isFolder: Bool
     private(set) var records: [String: Record] = [:]      // relative path -> record
     private(set) var pending: [String] = []               // relative paths awaiting upload
     private let fm = FileManager.default
@@ -38,10 +41,29 @@ final class Journal {
 
     init(root: URL = Journal.defaultRoot(), load: Bool = true) {
         self.root = root
+        isFolder = false
         try? fm.createDirectory(at: root, withIntermediateDirectories: true)
         let outbox = root.appendingPathComponent("outbox.json")
         pending = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: outbox))) ?? []
         if load { records = Journal.scan(root: root) }
+    }
+    /// The chosen folder. Nothing is created in it here: no outbox, no state file, and the
+    /// children/ and events/ folders only when the first file goes into them. AppModel reads it
+    /// (FolderStore.list, then `readAll`) and `install`s what it finds.
+    init(folder: URL) {
+        root = folder
+        isFolder = true
+    }
+
+    /// Whether the mirror holds any journal file: an install from before the iCloud folder.
+    static func hasFiles(root: URL) -> Bool {
+        let fm = FileManager.default
+        for sub in ["children", "events"] {
+            if let names = try? fm.contentsOfDirectory(atPath: root.appendingPathComponent(sub).path), !names.isEmpty {
+                return true
+            }
+        }
+        return false
     }
 
     /// Every record on disk. Pure: safe to call from a background task at startup.
@@ -59,18 +81,26 @@ final class Journal {
                 found.append("events/" + day + "/" + name)
             }
         }
+        return readAll(root: root, paths: found)
+    }
+    /// Read and parse `paths` under `root`. In the chosen folder (`folder`) each read is
+    /// coordinated, and `cloud` marks files still in iCloud, whose reads wait for the download.
+    static func readAll(root: URL, paths: [String], folder: Bool = false, cloud: Bool = false) -> [String: Record] {
         // Reading and parsing is most of a cold launch's wait, so it is spread over the
         // cores. Each lane takes every lanes-th path, not a folder: the import days hold hundreds
         // of files. A small journal stays on one lane, as before. Every path is unique and read
-        // by one lane only, so the merge never has to choose.
-        let paths = found
-        let lanes = max(1, min(ProcessInfo.processInfo.activeProcessorCount * 4, paths.count / 50))
+        // by one lane only, so the merge never has to choose. Downloads wait on the network,
+        // not the cores, so even a few of them get a lane each.
+        let lanes = cloud ? max(1, min(16, paths.count))
+                          : max(1, min(ProcessInfo.processInfo.activeProcessorCount * 4, paths.count / 50))
         let results = ScanResults(lanes)
         DispatchQueue.concurrentPerform(iterations: lanes) { lane in
             var part: [String: Record] = [:]
             var i = lane
             while i < paths.count {
-                if let rec = Journal.read(root: root, relative: paths[i]) { part[paths[i]] = rec }
+                let rec = folder ? Journal.readFolder(root: root, relative: paths[i], cloud: cloud)
+                                 : Journal.read(root: root, relative: paths[i])
+                if let rec = rec { part[paths[i]] = rec }
                 i += lanes
             }
             results.put(lane, part)
@@ -84,6 +114,16 @@ final class Journal {
     }
     static func read(root: URL, relative: String) -> Record? {
         guard let data = try? Data(contentsOf: root.appendingPathComponent(relative)) else { return nil }
+        return parse(data: data, relative: relative)
+    }
+    /// Files of the chosen folder still in iCloud: every download asked for at once, then each
+    /// read as it arrives.
+    static func download(root: URL, paths: [String]) -> [String: Record] {
+        FolderStore.startDownloads(root: root, paths: paths)
+        return readAll(root: root, paths: paths, folder: true, cloud: true)
+    }
+    static func readFolder(root: URL, relative: String, cloud: Bool) -> Record? {
+        guard let data = FolderStore.read(root: root, relative: relative, cloud: cloud) else { return nil }
         return parse(data: data, relative: relative)
     }
     static func parse(data: Data, relative: String) -> Record? {
@@ -121,17 +161,38 @@ final class Journal {
             throw JournalError.badRecord
         }
         let rel = "events/" + Names.utcDate() + "/" + Names.fileName(id, rev)
+        try writeNew(relative: rel, body: body)
+        return rel
+    }
+    /// A child record into children/, the same way: the PC's shape (store.write_child).
+    @discardableResult
+    func write(child body: [String: Any]) throws -> String {
+        guard let id = body["child_id"] as? String, let rev = body["revision"] as? Int else {
+            throw JournalError.badRecord
+        }
+        let rel = "children/" + Names.fileName(id, rev)
+        try writeNew(relative: rel, body: body)
+        return rel
+    }
+    /// The mirror keeps the file and queues it for upload; the chosen folder takes it straight
+    /// in, and iCloud carries it to the other devices.
+    private func writeNew(relative rel: String, body: [String: Any]) throws {
         let data = try JSONSerialization.data(withJSONObject: body, options: [.prettyPrinted, .sortedKeys])
+        if isFolder {
+            try FolderStore.write(root: root, relative: rel, data: data)
+            if let rec = Journal.parse(data: data, relative: rel) { records[rel] = rec }
+            return
+        }
         try store(relative: rel, data: data)
         pending.append(rel)
         savePending()
-        return rel
     }
     func markUploaded(_ relative: String) {
         pending.removeAll { $0 == relative }
         savePending()
     }
     private func savePending() {
+        if isFolder { return }      // nothing but journal files ever goes into the user's folder
         if let data = try? JSONEncoder().encode(pending) {
             try? data.write(to: root.appendingPathComponent("outbox.json"), options: .atomic)
         }

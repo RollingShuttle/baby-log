@@ -2,14 +2,36 @@ import Combine
 import SwiftUI
 
 /// Three tabs along the bottom: Today, Trends, Settings. Each keeps its own navigation stack,
-/// so switching away and back leaves a screen where it was.
+/// so switching away and back leaves a screen where it was. Before the journal has a home (or
+/// a folder with no child in it) the first-run screens show instead.
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     @State private var tab = 0
-    // Once a minute, so "2 h 15 m ago" and the pill's "Synced 3 min ago" stay true.
+    /// The first-run screens stay up from the moment they are needed until "Start logging":
+    /// the setup is complete as soon as the child is found, but that step is still shown.
+    @State private var setup = false
+    // Once a minute, so "2 h 15 m ago" and the pill's "Synced 3 min ago" stay true, and the
+    // iCloud folder is read again.
     private let clock = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        Group {
+            if setup || model.needsSetup {
+                OnboardingView(done: { setup = false })
+            } else {
+                tabs
+            }
+        }
+        .onAppear {
+            if model.needsSetup { setup = true }
+        }
+        .onChange(of: model.needsSetup) { _, needs in
+            if needs { setup = true }
+        }
+        .onReceive(clock) { _ in model.tickMinute() }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             NavigationStack {
                 TodayView()
@@ -35,7 +57,6 @@ struct RootView: View {
             .tabItem { Label(S("tab.settings"), systemImage: "gearshape") }
             .tag(2)
         }
-        .onReceive(clock) { _ in model.tickMinute() }
     }
 
     /// The saved / deleted toast with its Undo. Each tab carries one; only the visible tab's

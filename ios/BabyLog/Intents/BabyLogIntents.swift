@@ -85,6 +85,8 @@ struct LogFeedIntent: AppIntent {
 /// answer is spoken after the upload.
 @MainActor
 private func syncNow(_ model: AppModel) async {
+    // An iCloud folder needs no sync: the entry is in the folder already.
+    if model.storage != "onedrive" { return }
     while model.sync.busy { try? await Task.sleep(nanoseconds: 100_000_000) }
     await model.sync.sync()
 }

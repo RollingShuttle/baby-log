@@ -3,11 +3,12 @@ import SwiftUI
 struct TodayView: View {
     @EnvironmentObject var model: AppModel
     @State private var draft: EntryDraft? = nil
+    @State private var addingChild = false
 
     var body: some View {
         List {
             Section { syncPill }
-            Section { NowPanel() }
+            Section { NowPanel(addChild: { addingChild = true }) }
             Section(header: dayHeader) {
                 if model.loading {
                     Text(S("common.loading")).foregroundStyle(.secondary)
@@ -32,22 +33,30 @@ struct TodayView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .refreshable { await model.sync.sync() }
+        .refreshable { await model.refreshNow() }
         .safeAreaInset(edge: .bottom) { logBar }
         .sheet(item: $draft) { d in EntrySheet(draft: d) }
+        .sheet(isPresented: $addingChild) { ChildSheet() }
     }
 
+    // A sync with OneDrive; in folder mode a read of the folder.
     private var syncPill: some View {
         Button {
-            if model.signedIn { model.requestSync(after: 0) } else { model.signIn() }
+            if model.storage == "folder" || model.signedIn { model.requestSync(after: 0) } else { model.signIn() }
         } label: {
             HStack {
-                Image(systemName: model.signedIn ? "arrow.triangle.2.circlepath" : "person.crop.circle.badge.exclamationmark")
+                Image(systemName: pillIcon)
                 Text(model.statusText).font(.footnote)
                 Spacer()
-                if model.sync.busy { ProgressView() }
+                if model.busy { ProgressView() }
             }
         }
+    }
+    private var pillIcon: String {
+        if model.storage == "folder" {
+            return model.hasFolder && !model.folderFailed ? "icloud" : "icloud.slash"
+        }
+        return model.signedIn ? "arrow.triangle.2.circlepath" : "person.crop.circle.badge.exclamationmark"
     }
 
     private var dayHeader: some View {
@@ -147,6 +156,8 @@ struct TodayView: View {
 
 struct NowPanel: View {
     @EnvironmentObject var model: AppModel
+    /// Opens the child form, offered when the journal is known to have no child.
+    let addChild: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -156,6 +167,11 @@ struct NowPanel: View {
                     Spacer()
                     Text(model.ageText).foregroundStyle(.secondary)
                 }
+            } else if model.canCreateChild {
+                Button(S("child.addChild")) { addChild() }
+                    .buttonStyle(.borderless)
+            } else if model.storage == "folder" {
+                Text(model.statusText).font(.footnote).foregroundStyle(.secondary)
             } else {
                 Text(S("now.childCreatedOnPc")).font(.footnote).foregroundStyle(.secondary)
             }

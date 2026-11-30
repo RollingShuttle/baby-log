@@ -38,13 +38,16 @@ struct IntakeForecast {
 
 /// Everything the screens read: the resolved journal, the sync engine and this phone's own
 /// settings (label, quick-amount range, language). Writes go through here so every one is
-/// stamped the same way and followed by a sync.
+/// stamped the same way and followed by a sync. The journal is either the OneDrive mirror
+/// (the SyncEngine's) or the iCloud folder the user chose (`storage`); in folder mode nothing
+/// calls the SyncEngine, and the folder is read again instead of synced.
 @MainActor
 final class AppModel: ObservableObject {
     /// One instance for the app and its Siri intents, so both see the same index.
     static let shared = AppModel()
 
-    let journal: Journal
+    /// The local mirror of the OneDrive app folder, the one the SyncEngine fills.
+    let mirror: Journal
     let sync: SyncEngine
     let auth = Auth.shared
     let device: String
@@ -79,13 +82,43 @@ final class AppModel: ObservableObject {
         didSet { UserDefaults.standard.set(madeUnit, forKey: "bl.made_unit") }
     }
 
+    /// "onedrive", "folder" (an iCloud folder chosen in the Files picker), or "" before the
+    /// first run has chosen.
+    @Published private(set) var storage: String {
+        didSet { UserDefaults.standard.set(storage, forKey: "bl.storage") }
+    }
+    /// The chosen folder's journal; nil in OneDrive mode, or when the folder cannot be opened.
+    @Published private(set) var folderJournal: Journal? = nil
+    @Published private(set) var folderName = ""
+    /// The current folder has been read to the end once (iCloud downloads included): only then
+    /// does "no child" mean the folder has none.
+    @Published private(set) var folderReady = false
+    /// The folder could not be opened or listed; the pill says so.
+    @Published private(set) var folderFailed = false
+    @Published private(set) var rescanning = false
+    /// Files of the current read still coming down from iCloud.
+    @Published private(set) var downloading = 0
+    @Published private(set) var lastFolderRead: Date? = nil
+
     @Published private(set) var loading = true
     /// formulaChoices for the current `events`, cleared where `events` is assigned: the feed
     /// sheet reads it on every redraw, twice per keystroke, and it walks every feed.
     private var formulaCache: [String]? = nil
     private var syncTask: Task<Void, Never>? = nil
     private var loadTask: Task<Void, Never>? = nil
+    private var folderTask: Task<Void, Never>? = nil
+    private var mirrorLoaded = false
     private var bag = Set<AnyCancellable>()
+
+    /// The journal every screen reads and every write goes to: the chosen folder in folder
+    /// mode, else the OneDrive mirror.
+    var journal: Journal {
+        if storage == "folder", let f = folderJournal { return f }
+        return mirror
+    }
+    var hasFolder: Bool { folderJournal != nil }
+    /// Folder mode with no folder to read or write: writes are refused, not left in the mirror.
+    private var folderMissing: Bool { storage == "folder" && folderJournal == nil }
 
     init() {
         let d = UserDefaults.standard
@@ -99,25 +132,71 @@ final class AppModel: ObservableObject {
         let dev = d.string(forKey: "bl.device") ?? ("d-" + Names.rand4())
         d.set(dev, forKey: "bl.device")
         device = dev
+        // Where the journal lives. An install from before the iCloud folder (signed in to
+        // Microsoft, or a mirror with files in it) stays on OneDrive, exactly as it was, until
+        // Settings switches it; a new install chooses on the first run.
+        let chosen = d.string(forKey: "bl.storage") ?? ""
+        if chosen == "folder" || chosen == "onedrive" {
+            storage = chosen
+        } else if Auth.shared.isSignedIn || Journal.hasFiles(root: Journal.defaultRoot()) {
+            storage = "onedrive"
+            d.set("onedrive", forKey: "bl.storage")
+        } else {
+            storage = ""
+        }
         // The index is built off the main thread: a thousand files parsed at launch would
         // otherwise freeze the first screen.
         let j = Journal(load: false)
-        journal = j
+        mirror = j
         sync = SyncEngine(journal: j, graph: Graph(token: { try await Auth.shared.accessToken() }))
         L10n.override = language
         signedIn = auth.isSignedIn
+        folderName = FolderStore.name
         sync.onChange = { [weak self] in self?.refresh() }
         sync.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
         WatchBridge.shared.start()
-        let root = j.root
-        loadTask = Task { [weak self] in
-            let scanned = await Task.detached(priority: .userInitiated) { Journal.scan(root: root) }.value
-            guard let self = self else { return }
-            self.journal.install(scanned)
-            self.loading = false
-            self.refresh()
-            self.requestSync(after: 0)
+        if storage == "folder" {
+            if let url = FolderStore.resolve() {
+                folderJournal = Journal(folder: url)
+            } else {
+                folderFailed = true
+            }
         }
+        loadTask = Task { [weak self] in
+            guard let self = self else { return }
+            await self.firstLoad()
+        }
+    }
+
+    /// The launch read: the folder's files already on this phone in folder mode (the ones
+    /// still in iCloud follow in the background), else the mirror and then a sync.
+    private func firstLoad() async {
+        if storage == "folder" {
+            guard let f = folderJournal else {
+                loading = false
+                refresh()
+                return
+            }
+            rescanning = true
+            let cloud = await readLocal(f)
+            // Another folder chosen meanwhile has its own read.
+            guard folderJournal === f else { return }
+            folderTask = Task { [weak self] in
+                guard let self = self else { return }
+                await self.readCloud(f, cloud)
+            }
+            return
+        }
+        await loadMirror()
+    }
+    private func loadMirror() async {
+        mirrorLoaded = true
+        let root = mirror.root
+        let scanned = await Task.detached(priority: .userInitiated) { Journal.scan(root: root) }.value
+        mirror.install(scanned)
+        loading = false
+        refresh()
+        requestSync(after: 0)
     }
 
     /// Waits for the index; Siri intents call this before reading or writing.
@@ -127,9 +206,14 @@ final class AppModel: ObservableObject {
 
     func refresh() {
         if loading { return }
-        events = journal.events
+        if folderMissing {
+            events = []
+            child = nil
+        } else {
+            events = journal.events
+            child = journal.child
+        }
         formulaCache = nil
-        child = journal.child
         signedIn = auth.isSignedIn
         pushWatchSummary()
     }
@@ -213,26 +297,55 @@ final class AppModel: ObservableObject {
         refresh()
         requestSync(after: 0)
     }
-    /// Once a minute: the "2 h ago" texts re-render; nothing is recomputed.
+    /// Once a minute: the "2 h ago" texts re-render; nothing is recomputed. The folder has no
+    /// push, so it is read again: what the other phone and the PC wrote is found this way.
     func tickMinute() {
         objectWillChange.send()
+        if storage == "folder" && !loading { requestSync(after: 0) }
     }
-    /// One sync after a pause, so a burst of taps becomes one upload.
+    /// One sync after a pause, so a burst of taps becomes one upload. In folder mode, a read
+    /// of the folder instead (the pill, pull to refresh, coming back to the app, the minute).
     func requestSync(after seconds: Double) {
         syncTask?.cancel()
         syncTask = Task { [weak self] in
             if seconds > 0 { try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000)) }
             if Task.isCancelled { return }
-            await self?.sync.sync()
+            guard let self = self else { return }
+            switch self.storage {
+            case "folder":
+                if self.folderJournal == nil {
+                    self.reopenFolder()
+                } else {
+                    self.rescanFolder()
+                }
+            case "onedrive":
+                await self.sync.sync()
+            default:
+                return
+            }
         }
     }
+    /// Pull to refresh: a sync, or a read of the folder; returns when it is done.
+    func refreshNow() async {
+        switch storage {
+        case "folder":
+            if folderJournal == nil { reopenFolder() }
+            rescanFolder()
+            await folderTask?.value
+        case "onedrive":
+            await sync.sync()
+        default:
+            return
+        }
+    }
+    var busy: Bool { storage == "folder" ? rescanning : sync.busy }
     func signIn() {
         Task { [weak self] in
             guard let self = self else { return }
             do {
                 try await self.auth.signIn()
                 self.signedIn = true
-                await self.sync.sync()
+                if self.storage != "folder" { await self.sync.sync() }
             } catch {
                 self.lastMessage = error.localizedDescription
             }
@@ -246,7 +359,201 @@ final class AppModel: ObservableObject {
         sync.forgetDelta()
         requestSync(after: 0)
     }
-    var statusText: String { sync.statusText(signedIn: signedIn, pending: journal.pending.count) }
+    var statusText: String {
+        if storage == "folder" {
+            if folderJournal == nil || folderFailed { return S("sync.folderUnavailable") }
+            if downloading > 0 { return S("storage.downloading", ["n": String(downloading)]) }
+            if !folderReady { return S("onboard.reading") }
+            return S("sync.folderStatus", ["n": String(events.count)])
+        }
+        return sync.statusText(signedIn: signedIn, pending: journal.pending.count)
+    }
+
+    // -- the iCloud folder
+
+    /// The first-run screens instead of the tabs: nothing chosen yet, a folder that cannot be
+    /// opened, or a folder read to the end with no child in it.
+    var needsSetup: Bool {
+        switch storage {
+        case "onedrive": return false
+        case "folder": return folderJournal == nil || (folderReady && child == nil)
+        default: return true
+        }
+    }
+    /// The child form is offered only once the journal is known to have no child: after a
+    /// whole read of the folder, or after a finished OneDrive sync. A phone that has not yet
+    /// seen its family's child must not start a second one.
+    var canCreateChild: Bool {
+        if loading || child != nil { return false }
+        switch storage {
+        case "folder": return folderJournal != nil && folderReady && !folderFailed
+        case "onedrive": return signedIn && sync.state.lastSyncAt != nil && !sync.busy
+        default: return false
+        }
+    }
+
+    /// The folder picked in the Files picker: kept as a bookmark and read at once. False when
+    /// it cannot be opened.
+    @discardableResult
+    func useFolder(_ url: URL) -> Bool {
+        guard let root = FolderStore.save(url) else { return false }
+        syncTask?.cancel()
+        folderTask = nil
+        rescanning = false
+        downloading = 0
+        folderReady = false
+        folderFailed = false
+        lastFolderRead = nil
+        folderName = FolderStore.name
+        folderJournal = Journal(folder: root)
+        storage = "folder"
+        loading = false
+        refresh()
+        rescanFolder()
+        return true
+    }
+    /// Back to OneDrive (the transition; the folder's bookmark is kept but not read).
+    func useOneDrive() {
+        storage = "onedrive"
+        folderJournal = nil
+        folderTask = nil
+        rescanning = false
+        downloading = 0
+        folderReady = false
+        folderFailed = false
+        if mirrorLoaded {
+            refresh()
+            requestSync(after: 0)
+        } else {
+            loading = true
+            loadTask = Task { [weak self] in
+                guard let self = self else { return }
+                await self.loadMirror()
+            }
+        }
+    }
+    /// Folder mode whose folder could not be opened (at launch, or since): try the bookmark again.
+    private func reopenFolder() {
+        guard storage == "folder", folderJournal == nil else { return }
+        guard let root = FolderStore.resolve() else {
+            folderFailed = true
+            return
+        }
+        folderFailed = false
+        folderReady = false
+        folderJournal = Journal(folder: root)
+        loading = false
+        refresh()
+        rescanFolder()
+    }
+    /// Read what is new in the folder, in the background: list it, index the files already on
+    /// this phone, then wait for the ones still in iCloud. Not after this phone's own writes:
+    /// those are indexed as they are written.
+    private func rescanFolder() {
+        guard storage == "folder", let f = folderJournal, !rescanning else { return }
+        rescanning = true
+        folderTask = Task { [weak self] in
+            guard let self = self else { return }
+            let cloud = await self.readLocal(f)
+            await self.readCloud(f, cloud)
+        }
+    }
+    /// The first half of a read: the listing, and the new files already on this phone. Returns
+    /// the paths still in iCloud only, or nil when the folder could not be listed.
+    private func readLocal(_ f: Journal) async -> [String]? {
+        let root = f.root
+        let known = Set(f.records.keys)
+        let listing = await Task.detached(priority: .userInitiated) {
+            FolderStore.list(root: root, skipping: known)
+        }.value
+        guard folderJournal === f else { return nil }
+        guard let found = listing else {
+            folderFailed = true
+            loading = false
+            refresh()
+            return nil
+        }
+        folderFailed = false
+        if !found.local.isEmpty {
+            let paths = found.local
+            let read = await Task.detached(priority: .userInitiated) {
+                Journal.readAll(root: root, paths: paths, folder: true, cloud: false)
+            }.value
+            guard folderJournal === f else { return nil }
+            f.install(read)
+        }
+        loading = false
+        refresh()
+        return found.cloud
+    }
+    /// The second half: the files still in iCloud, downloaded and indexed. Then the read is done.
+    private func readCloud(_ f: Journal, _ cloud: [String]?) async {
+        if let paths = cloud, !paths.isEmpty, folderJournal === f {
+            downloading = paths.count
+            let root = f.root
+            let read = await Task.detached(priority: .utility) {
+                Journal.download(root: root, paths: paths)
+            }.value
+            if folderJournal === f {
+                f.install(read)
+                downloading = 0
+                refresh()
+            }
+        }
+        guard folderJournal === f else { return }
+        if cloud != nil {
+            lastFolderRead = Date()
+            folderReady = true
+        }
+        rescanning = false
+        folderTask = nil
+    }
+
+    /// The child record, made on this phone when the journal has none: exactly the PC's shape
+    /// (store.write_child), written like an event (into the folder, or the mirror and outbox).
+    @discardableResult
+    func createChild(name: String, born: String, sex: String?, birthWeightG: Int?) -> Bool {
+        guard child == nil else { return false }
+        if folderMissing {
+            lastMessage = S("sync.folderUnavailable")
+            return false
+        }
+        var targets: [String: Any] = [:]
+        targets["feeds_per_day"] = NSNull()
+        targets["wet_per_day"] = NSNull()
+        targets["dirty_per_day"] = NSNull()
+        var body: [String: Any] = [:]
+        body["child_id"] = Names.newId("C")
+        body["revision"] = 1
+        body["deleted"] = false
+        body["reason"] = NSNull()
+        body["name"] = name
+        body["born"] = born
+        body["born_time"] = NSNull()
+        if let s = sex {
+            body["sex"] = s
+        } else {
+            body["sex"] = NSNull()
+        }
+        if let g = birthWeightG {
+            body["birth_weight_g"] = g
+        } else {
+            body["birth_weight_g"] = NSNull()
+        }
+        body["targets"] = targets
+        body["device"] = device
+        body["created_at"] = Names.nowIso()
+        do {
+            try journal.write(child: body)
+        } catch {
+            lastMessage = error.localizedDescription
+            return false
+        }
+        refresh()
+        lastMessage = S("toast.childCreated", ["name": name])
+        if storage == "onedrive" { requestSync(after: 0) }
+        return true
+    }
 
     // -- what the screens show
 
@@ -572,7 +879,7 @@ final class AppModel: ObservableObject {
         body["deleted"] = true
         body["reason"] = reason
         body["edited_by"] = orNull(label)
-        stampAndWrite(&body)
+        if stampAndWrite(&body) == nil { return }
         lastMessage = S("toast.deletedType", ["type": rec.isSun ? S("tummy.sun") : typeName(rec.type),
                                               "time": timeText(rec.instant)])
     }
@@ -580,7 +887,11 @@ final class AppModel: ObservableObject {
     @discardableResult
     private func write(type: String, time: Date, data: [String: Any], note: String, editing: Record?) -> Record? {
         guard let childId = child?.childId else {
-            lastMessage = S("now.childCreatedOnPc")
+            if storage != "folder" {
+                lastMessage = S("now.childCreatedOnPc")
+            } else {
+                lastMessage = folderMissing ? S("sync.folderUnavailable") : S("siri.noChildYet")
+            }
             return nil
         }
         var body: [String: Any]
@@ -605,7 +916,10 @@ final class AppModel: ObservableObject {
         body["data"] = merged
         body["note"] = note
         let written = stampAndWrite(&body)
-        lastMessage = S("toast.saved", ["type": typeName(type), "time": timeText(time)])
+        // A failed write keeps its error on screen instead of "Saved".
+        if written != nil {
+            lastMessage = S("toast.saved", ["type": typeName(type), "time": timeText(time)])
+        }
         return written
     }
     @discardableResult
@@ -613,6 +927,10 @@ final class AppModel: ObservableObject {
         body["device"] = device
         body["entered_from"] = "phone"
         body["created_at"] = Names.nowIso()
+        if folderMissing {
+            lastMessage = S("sync.folderUnavailable")
+            return nil
+        }
         var written: Record? = nil
         do {
             let rel = try journal.write(event: body)
@@ -621,7 +939,8 @@ final class AppModel: ObservableObject {
             lastMessage = error.localizedDescription
         }
         refresh()
-        requestSync(after: 2)
+        // The folder needs no sync: the file is in it, and iCloud carries it to the others.
+        if storage != "folder" { requestSync(after: 2) }
         return written
     }
     /// The fixture's defaults for the types this app writes (tests/fixtures/data_cases.json).

@@ -164,6 +164,51 @@ the Apple Watch app and its complication; TestFlight.
 Not yet: sleep and pump timers, health, the bath type, photos, the outing checklist, reminders.
 The plan's Stages 2–5 list them in order.
 
+## Storage: an iCloud folder
+
+The app can keep the journal in an **iCloud Drive folder you choose** instead of OneDrive. The
+files are exactly the same (`children/` and `events/<day>/`, one small JSON file per entry), so
+nothing about the journal changes; there is no Microsoft sign-in and no sync step — the phone
+reads and writes the folder, and iCloud carries the files to the other phone (and, later, the PC).
+Nothing to do in Xcode for this: a folder picked in the Files picker carries its own permission,
+so the app needs no iCloud capability or entitlement.
+
+**Make the folder and share it (once, on the phone that has iCloud Drive on):**
+
+1. *Files* app → *Browse* → *iCloud Drive* → press and hold an empty spot → *New Folder* → name
+   it, for example `Baby Log`.
+2. Press and hold the new folder → *Share*. If the sheet offers *Collaborate* and *Send Copy*,
+   keep **Collaborate**; tap the line under it for the share options and make sure the
+   permission is **Can make changes** (access: only invited people). Then send the invitation
+   (Messages, Mail, or a link). On the other phone, tap the invitation; the folder appears in
+   its iCloud Drive. (Apple words these screens a little differently between iOS versions.) The
+   app's Settings repeats this as a hint under the folder name.
+
+**Copy the journal in first.** A phone that finds the folder empty offers to start a new log —
+the family's log would then be split in two. Before the first phone switches, copy the
+`children` and `events` folders from `OneDrive\Apps\Baby Log` into the new iCloud folder (on
+the PC with iCloud for Windows, or on the Mac in Finder). A plain copy is all it takes: the
+files never change once written, and the phone reads them like any other.
+
+**Each phone chooses it:** *Settings → Storage → **Switch to an iCloud folder*** (设置 → 存储位置 →
+改用 iCloud 文件夹) → pick the shared folder → *Open*. The app reads it (*Reading the folder…*,
+then *Getting n files from iCloud…* for files not on that phone yet) and shows
+*iCloud · n entries* in the pill. A phone installed fresh shows the same choice as its first
+screen (*Choose an iCloud folder*), with *Use OneDrive instead* below it for the transition;
+when the chosen folder is empty, that screen asks *Who is this log for?* and starts a new log —
+this is how a friend with their own folder begins.
+
+**OneDrive stays until both phones are switched.** A phone already signed in to Microsoft keeps
+working exactly as before until its Settings switches it, and *Switch back to OneDrive* undoes
+the switch. While one phone is on iCloud and the other on OneDrive their entries do not meet,
+so switch both the same day, right after the copy. The PC app still reads
+`OneDrive\Apps\Baby Log`; pointing it at the same iCloud folder through iCloud for Windows is
+the next step.
+
+In iCloud mode the app reads the folder when it opens, when it comes back to the front, once a
+minute while it is open, on pull-to-refresh, and on a tap of the pill (or *Read the folder
+again* in Settings). Its own entries are written straight into the folder.
+
 ## How sync works now (and why it is fast)
 
 The phone keeps a mirror of the OneDrive app folder (the same `children/` and

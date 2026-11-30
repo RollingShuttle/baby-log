@@ -84,6 +84,26 @@ class TestIOS(unittest.TestCase):
         self.assertIn("path = BabyLog;", text)
         self.assertTrue((IOS / "BabyLog" / "BabyLogApp.swift").is_file())
 
+    def test_icloud_folder_storage_is_there(self):
+        """The iCloud folder store and the first-run screen. Only children/ and events/ files
+        ever go into the user's folder: the store names no outbox or sync state."""
+        for rel in ("Sync/FolderStore.swift", "Views/OnboardingView.swift", "Views/ChildForm.swift"):
+            self.assertTrue((IOS / "BabyLog" / rel).is_file(), rel)
+        folder = (IOS / "BabyLog" / "Sync" / "FolderStore.swift").read_text(encoding="utf-8")
+        for word in ("outbox", "sync.json"):
+            self.assertNotIn(word, folder)
+        self.assertIn("NSFileCoordinator", folder)
+        self.assertNotIn(".withSecurityScope", folder)      # macOS only; iOS has no such option
+
+    def test_frameworks_are_imported_where_used(self):
+        """No compiler on the PC: the missing imports Xcode has reported before are caught here."""
+        for p in SWIFT:
+            src = p.read_text(encoding="utf-8")
+            if "allowedContentTypes" in src or "UTType" in src:
+                self.assertIn("import UniformTypeIdentifiers", src, p)
+            if ".sink" in src or "AnyCancellable" in src:
+                self.assertIn("import Combine", src, p)
+
     def test_no_personal_data(self):
         for p in SWIFT + [IOS / "BabyLog.xcodeproj" / "project.pbxproj"]:
             low = p.read_text(encoding="utf-8").lower()

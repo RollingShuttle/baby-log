@@ -50,8 +50,11 @@ both may run at once.
    fixtures are synthetic; the only real thing committed is the child's first name and birth
    date in `tools/paper_sheet.json`. The repo may be public for Pages, so commits use the
    repo-local noreply identity (`RollingShuttle`) — never a personal email.
-7. **The phone never creates a child** and only reaches the app folder
-   (`Files.ReadWrite.AppFolder`, the one scope — never widen it). The PC never calls Graph.
+7. **The phone creates a child only when its journal has none** — the first-run setup (owner's
+   decision, 30 Nov 2026; it used to be PC-only). In OneDrive mode the phone reaches only the
+   app folder (`Files.ReadWrite.AppFolder`, the one scope — never widen it); in iCloud-folder
+   mode only the folder the user picked, and it writes nothing there but `children/` and
+   `events/` files (no outbox, no state). The PC never calls Graph.
 8. Every file read and write says `encoding="utf-8"`; paths and notes carry CJK. LF endings, no
    BOM. Plain browser globals in JS, no build step, and every JS file must also parse under
    Node 16 (no top-level await outside a function, no `??=`, no `.at()`).
@@ -249,3 +252,16 @@ logs one, as for `washed`.
 20 min"; Tummy sheet `activity` column, Daily `sun_min`; the PC's More ▾ → Sun time and a
 Tummy/Sun switch in the editor; the iPhone's … → 晒太阳 and a 抬头/晒太阳 picker; Trends shows
 stacked tummy + sun bars per day. `docs/sw.js` v12.
+
+**30 Nov 2026 — iCloud folder storage (iPhone, step 1 of the move off Microsoft).** The journal
+can live in an iCloud Drive folder the user picks in the Files picker and shares with the
+partner (friends will use the app with their own folder). `Sync/FolderStore.swift` keeps a
+security-scoped bookmark (`bl.folder_bookmark`), lists `children/` and `events/<day>/` (iCloud
+placeholders mapped to real names), and reads/writes through `NSFileCoordinator`.
+`AppModel.storage` is `onedrive` | `folder` | `""` (`bl.storage`; existing installs migrate to
+`onedrive` and keep working); `journal` is computed from the mirror or the folder journal;
+the folder is re-read at launch, on becoming active, every minute and from the pill. A fresh
+install shows `OnboardingView` (choose folder → found child, or `ChildForm` → `createChild`,
+the PC's `write_child` shape). Settings → Storage switches either way during the transition.
+Next: copy the OneDrive journal into the iCloud folder, point the PC (journal and Excel
+output) at it through iCloud for Windows, then retire Graph/Auth.

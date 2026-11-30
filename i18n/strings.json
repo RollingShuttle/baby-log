@@ -424,6 +424,11 @@
       "where": "PC child form: Sex option",
       "zh-Hans": "女孩"
     },
+    "child.name": {
+      "en": "Name",
+      "where": "the child form's name field (iPhone)",
+      "zh-Hans": "名字"
+    },
     "child.nameNeeded": {
       "en": "A name is needed",
       "where": "PC child form refusal",
@@ -1729,6 +1734,56 @@
       "where": "Now and Day totals",
       "zh-Hans": "{n} 次尿湿"
     },
+    "onboard.cannotOpen": {
+      "en": "Baby Log can't open that folder. Choose it again.",
+      "where": "iPhone first-run setup (OnboardingView): and Settings: the folder could not be read",
+      "zh-Hans": "无法打开这个文件夹，请重新选择。"
+    },
+    "onboard.chooseFolder": {
+      "en": "Choose an iCloud folder",
+      "where": "iPhone first-run setup (OnboardingView): the main button (also Settings)",
+      "zh-Hans": "选择 iCloud 文件夹"
+    },
+    "onboard.chooseFolderHint": {
+      "en": "Make a new folder in iCloud Drive in the Files app, or pick the one your partner shared with you. An empty folder starts a new log.",
+      "where": "iPhone first-run setup (OnboardingView): under the button",
+      "zh-Hans": "在“文件”app 的 iCloud 云盘里新建一个文件夹，或选家人共享给你的那个。选空文件夹就开始一份新日志。"
+    },
+    "onboard.emptyFolder": {
+      "en": "This folder is empty, so a new log starts here.",
+      "where": "iPhone first-run setup (OnboardingView): before the child form",
+      "zh-Hans": "这个文件夹是空的，将在这里开始一份新日志。"
+    },
+    "onboard.foundChild": {
+      "en": "Found {name}'s log ({n} entries).",
+      "where": "iPhone first-run setup (OnboardingView): the chosen folder already has a child",
+      "zh-Hans": "找到了 {name} 的日志（{n} 条记录）。"
+    },
+    "onboard.reading": {
+      "en": "Reading the folder…",
+      "where": "iPhone first-run setup (OnboardingView): while the chosen folder is scanned",
+      "zh-Hans": "正在读取文件夹…"
+    },
+    "onboard.start": {
+      "en": "Start logging",
+      "where": "iPhone first-run setup (OnboardingView): the last button",
+      "zh-Hans": "开始记录"
+    },
+    "onboard.useOneDrive": {
+      "en": "Use OneDrive instead",
+      "where": "iPhone first-run setup (OnboardingView): the transition path for the old setup",
+      "zh-Hans": "改用 OneDrive"
+    },
+    "onboard.welcomeBody": {
+      "en": "Baby Log keeps every entry as a small file in an iCloud Drive folder you choose. Share that folder with your partner and both phones log the same baby.",
+      "where": "iPhone first-run setup (OnboardingView): intro",
+      "zh-Hans": "宝宝日志把每条记录存成 iCloud 云盘里一个文件夹中的小文件。把这个文件夹共享给家人，两部手机就记录同一个宝宝。"
+    },
+    "onboard.welcomeTitle": {
+      "en": "Welcome to Baby Log",
+      "where": "iPhone first-run setup (OnboardingView): title",
+      "zh-Hans": "欢迎使用宝宝日志"
+    },
     "outing.addItem": {
       "en": "Add an item",
       "where": "planned: button",
@@ -2459,6 +2514,61 @@
       "where": "sleep editor: the Where field's placeholder",
       "zh-Hans": "摇篮、怀里、安全座椅…"
     },
+    "storage.changeFolder": {
+      "en": "Choose another folder",
+      "where": "iPhone Settings, the Storage section: button",
+      "zh-Hans": "换一个文件夹"
+    },
+    "storage.downloading": {
+      "en": "Getting {n} files from iCloud…",
+      "where": "iPhone Settings, the Storage section: and the pill while files download",
+      "zh-Hans": "正在从 iCloud 获取 {n} 个文件…"
+    },
+    "storage.files": {
+      "en": "{n} files in the folder",
+      "where": "iPhone Settings, the Storage section: count",
+      "zh-Hans": "文件夹里有 {n} 个文件"
+    },
+    "storage.icloudFolder": {
+      "en": "iCloud folder: {name}",
+      "where": "iPhone Settings, the Storage section: the folder in use",
+      "zh-Hans": "iCloud 文件夹：{name}"
+    },
+    "storage.lastRead": {
+      "en": "Last read {time}",
+      "where": "iPhone Settings, the Storage section: time of the last folder read",
+      "zh-Hans": "上次读取 {time}"
+    },
+    "storage.oneDrive": {
+      "en": "OneDrive (Microsoft account)",
+      "where": "iPhone Settings, the Storage section: OneDrive in use",
+      "zh-Hans": "OneDrive（微软账号）"
+    },
+    "storage.reread": {
+      "en": "Read the folder again",
+      "where": "iPhone Settings, the Storage section: button; also what the status pill does",
+      "zh-Hans": "重新读取文件夹"
+    },
+    "storage.shareHint": {
+      "en": "To share: in the Files app, press and hold the folder → Share → invite your partner and let them make changes.",
+      "where": "iPhone Settings, the Storage section: hint",
+      "zh-Hans": "共享方法：在“文件”app 里长按这个文件夹 → 共享 → 邀请家人，并允许对方修改。"
+    },
+    "storage.switchToFolder": {
+      "en": "Switch to an iCloud folder",
+      "where": "iPhone Settings, the Storage section: button in OneDrive mode",
+      "zh-Hans": "改用 iCloud 文件夹"
+    },
+    "storage.switchToOneDrive": {
+      "en": "Switch back to OneDrive",
+      "where": "iPhone Settings, the Storage section: button in folder mode (transition)",
+      "zh-Hans": "改回 OneDrive"
+    },
+    "storage.title": {
+      "en": "Storage",
+      "where": "iPhone Settings, the Storage section: heading",
+      "zh-Hans": "存储位置"
+    },
     "swipe.delete": {
       "en": "Delete",
       "where": "swipe-left action on a row; the editor's Delete button and its confirm sheet",
@@ -2483,6 +2593,16 @@
       "en": "Sync failed · {time} · tap for details",
       "where": "pill after a failed run",
       "zh-Hans": "同步失败 · {time} · 点击查看详情"
+    },
+    "sync.folderStatus": {
+      "en": "iCloud · {n} entries",
+      "where": "the status pill in folder mode",
+      "zh-Hans": "iCloud · {n} 条记录"
+    },
+    "sync.folderUnavailable": {
+      "en": "Folder unavailable — choose it again in Settings",
+      "where": "the status pill when the folder cannot be opened",
+      "zh-Hans": "无法访问文件夹——请在设置里重新选择"
     },
     "sync.notSyncedYet": {
       "en": "Not synced yet",
@@ -2783,6 +2903,11 @@
       "en": "{name} added",
       "where": "PC: status after Add child",
       "zh-Hans": "已添加 {name}"
+    },
+    "toast.childCreated": {
+      "en": "{name}'s log started",
+      "where": "toast after the phone creates a child",
+      "zh-Hans": "已开始 {name} 的日志"
     },
     "toast.childUpdated": {
       "en": "{name} updated",
