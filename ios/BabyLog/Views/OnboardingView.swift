@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 /// The first run: choose the iCloud Drive folder the family shares, read it, then either find
 /// the child already in it or start a new log with the child form. RootView shows this instead
-/// of the tabs until "Start logging" (or OneDrive, the old way, for the transition).
+/// of the tabs until "Start logging".
 struct OnboardingView: View {
     @EnvironmentObject var model: AppModel
     let done: () -> Void
@@ -52,13 +52,6 @@ struct OnboardingView: View {
                     Text(S("onboard.cannotOpen")).font(.footnote).foregroundStyle(.red)
                 }
             }
-            Section {
-                Button(S("onboard.useOneDrive")) {
-                    model.useOneDrive()
-                    done()
-                }
-                .font(.footnote)
-            }
         } else if model.folderFailed {
             Section {
                 Text(S("onboard.cannotOpen")).foregroundStyle(.red)
@@ -73,6 +66,7 @@ struct OnboardingView: View {
                     Text(model.downloading > 0 ? S("storage.downloading", ["n": String(model.downloading)])
                                                : S("onboard.reading"))
                 }
+                keepDownloaded
             }
         } else if let c = model.child {
             // 3a. The family's log is there, or the one just started.
@@ -83,8 +77,12 @@ struct OnboardingView: View {
                     Text(S("onboard.foundChild", ["name": c.string("name") ?? "",
                                                   "n": String(model.events.count)]))
                 }
-                Button(S("onboard.start")) { done() }
-                    .fontWeight(.semibold)
+                keepDownloaded
+                Button(S("onboard.start")) {
+                    model.dismissKeepDownloaded()
+                    done()
+                }
+                .fontWeight(.semibold)
             }
         } else {
             // 3b. An empty folder: a new log. A shared folder that has not finished arriving on
@@ -95,8 +93,14 @@ struct OnboardingView: View {
                     .font(.footnote).foregroundStyle(.secondary)
                 Button(S("storage.reread")) { model.requestSync(after: 0) }
                 Button(S("storage.changeFolder")) { choosing = true }
+                keepDownloaded
             }
             ChildForm(saved: { created = true })
         }
+    }
+
+    /// Keep Downloaded: the first files come down slowly from iCloud, and stay only if asked.
+    private var keepDownloaded: some View {
+        Text(S("storage.keepDownloaded")).font(.footnote).foregroundStyle(.secondary)
     }
 }

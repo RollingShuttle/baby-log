@@ -8,6 +8,9 @@ struct TodayView: View {
     var body: some View {
         List {
             Section { syncPill }
+            if model.storage == "folder" && !model.keepDownloadedSeen {
+                Section { keepDownloadedCard }
+            }
             Section { NowPanel(addChild: { addingChild = true }) }
             Section(header: dayHeader) {
                 if model.loading {
@@ -39,10 +42,10 @@ struct TodayView: View {
         .sheet(isPresented: $addingChild) { ChildSheet() }
     }
 
-    // A sync with OneDrive; in folder mode a read of the folder.
+    // A read of the folder now.
     private var syncPill: some View {
         Button {
-            if model.storage == "folder" || model.signedIn { model.requestSync(after: 0) } else { model.signIn() }
+            model.requestSync(after: 0)
         } label: {
             HStack {
                 Image(systemName: pillIcon)
@@ -53,10 +56,28 @@ struct TodayView: View {
         }
     }
     private var pillIcon: String {
-        if model.storage == "folder" {
-            return model.hasFolder && !model.folderFailed ? "icloud" : "icloud.slash"
+        model.hasFolder && !model.folderFailed ? "icloud" : "icloud.slash"
+    }
+    /// Keep Downloaded, until dismissed; it comes back when a read finds old files off the phone.
+    private var keepDownloadedCard: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(S("storage.keepDownloadedTitle"), systemImage: "icloud.and.arrow.down")
+                .font(.subheadline)
+                .fontWeight(.semibold)
+            if model.oldInCloud > 0 {
+                Text(S("storage.notKeptDownloaded", ["n": String(model.oldInCloud)]))
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
+            Text(S("storage.keepDownloaded"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Button(S("storage.gotIt")) { model.dismissKeepDownloaded() }
+                .font(.footnote)
+                .fontWeight(.semibold)
+                .buttonStyle(.borderless)
         }
-        return model.signedIn ? "arrow.triangle.2.circlepath" : "person.crop.circle.badge.exclamationmark"
+        .padding(.vertical, 2)
     }
 
     private var dayHeader: some View {
@@ -170,10 +191,8 @@ struct NowPanel: View {
             } else if model.canCreateChild {
                 Button(S("child.addChild")) { addChild() }
                     .buttonStyle(.borderless)
-            } else if model.storage == "folder" {
-                Text(model.statusText).font(.footnote).foregroundStyle(.secondary)
             } else {
-                Text(S("now.childCreatedOnPc")).font(.footnote).foregroundStyle(.secondary)
+                Text(model.statusText).font(.footnote).foregroundStyle(.secondary)
             }
             row(S("now.lastFeed"),
                 model.lastFeed.map { model.sinceText($0.instant) + " · " + model.describe($0) } ?? S("now.noFeedYet"))

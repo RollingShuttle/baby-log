@@ -71,10 +71,25 @@ class TestIOS(unittest.TestCase):
             swift = re.search(r'static let %s = "(.*)"' % swift_name, names).group(1).replace("\\\\", "\\")
             self.assertEqual(swift, js, js_name)
 
-    def test_client_id_matches_docs_config(self):
-        js = re.search(r'CLIENT_ID: "([^"]+)"', (ROOT / "docs" / "config.js").read_text(encoding="utf-8"))
-        swift = re.search(r'clientId = "([^"]+)"', (IOS / "BabyLog" / "Config.swift").read_text(encoding="utf-8"))
-        self.assertEqual(swift.group(1), js.group(1))
+    def test_no_microsoft_sign_in_any_more(self):
+        """Since 30 Nov 2026 the iPhone reads and writes only the iCloud folder: no Graph, no
+        sign-in. Journal.retireMirror clears what the OneDrive version left on the phone."""
+        for gone in ("Config.swift", "Sync/Auth.swift", "Sync/Graph.swift", "Sync/SyncEngine.swift"):
+            self.assertFalse((IOS / "BabyLog" / gone).exists(), gone)
+        for p in SWIFT:
+            src = p.read_text(encoding="utf-8")
+            for word in ("graph.microsoft.com", "login.microsoftonline.com", "ASWebAuthenticationSession"):
+                self.assertNotIn(word, src, p)
+
+    def test_folder_cache_and_watcher(self):
+        """The index cache lives in the app's own storage, never in the shared folder, and the
+        folder watcher is a presenter only while the app is in front."""
+        cache = (IOS / "BabyLog" / "Journal" / "FolderCache.swift").read_text(encoding="utf-8")
+        self.assertIn(".applicationSupportDirectory", cache)
+        model = (IOS / "BabyLog" / "Model" / "AppModel.swift").read_text(encoding="utf-8")
+        self.assertIn("watcher?.stop()", model[model.index("func wentToBackground"):])
+        app = (IOS / "BabyLog" / "BabyLogApp.swift").read_text(encoding="utf-8")
+        self.assertIn("model.wentToBackground()", app)
 
     def test_pbxproj_references_resolve(self):
         text = (IOS / "BabyLog.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")

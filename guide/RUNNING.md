@@ -1,7 +1,18 @@
 # Running it — the PC app and the phone app
 
 Written for someone who does not want to think about the technical details. `SETUP.md` covers the
-one-time Microsoft and GitHub work; this covers everything after that.
+one-time setup; this covers everything after that.
+
+> **Since 30 Nov 2026 everything lives in one shared iCloud Drive folder** (`app data/baby-log`):
+> the iPhone app reads and writes it directly, the PC reaches it through iCloud for Windows, and
+> there is no Microsoft account, sign-in or OneDrive any more (the OneDrive copy was moved over
+> byte for byte, then cleared). **On every phone, set that folder to Keep Downloaded**: in the
+> Files app press and hold it → *Keep Downloaded* (iOS 18 and later). On the PC it is
+> *Always keep on this device* (right-click in File Explorer). Without it iCloud may move files
+> off the device to save space, and new entries wait for a download. The app reminds you with a
+> card on Today. Where this guide still talks about the phone's sign-in, sync pill or OneDrive,
+> it describes the old web app (`docs/`, frozen) — the iPhone app works as described in
+> `guide/MAC.md`.
 
 ---
 
@@ -26,9 +37,10 @@ entry"; a deletion is a new file that says "deleted". Nothing is ever overwritte
 two phones and a PC can all write at once and never damage each other's work, and why anything
 deleted can be brought back.
 
-The phones reach the folder through Microsoft directly (that is what the sign-in is for). The PC
-reaches it through the ordinary OneDrive client, the same way it reaches any other file. Neither
-half needs the other to be running.
+The phones reach the folder through iCloud Drive, shared between the two Apple accounts. The PC
+reaches it through iCloud for Windows, the same way it reaches any other file. Neither half
+needs the other to be running. (The picture above shows the original OneDrive design; the
+shape is the same with iCloud in the middle.)
 
 ---
 
@@ -236,17 +248,17 @@ over another number, a `>=10 ml`, a time that might be 15:00. Each carries a not
 `Check:` saying what was unclear. Open it, put the right value in, delete the `Check:` part of
 the note, Save, and it drops off the list. When the list is empty the count disappears.
 
-A change made on one phone reaches the other on its next pull (within a minute while the app is
-open), and the PC on the OneDrive client's next sync (usually seconds; `Baby Log.xlsx` follows a
-minute or so later).
+A change made on one phone reaches the other as soon as iCloud has carried the file (the app
+notices within seconds while it is open, and reads the folder every minute anyway), and the PC
+on iCloud for Windows' next sync (`Baby Log.xlsx` follows a minute or so later).
 
 ---
 
 ## Part 4 — Where the data goes
 
 - **The journal** → the shared iCloud Drive folder, on the PC `C:\Users\<you>\iCloudDrive\app data\baby-log\`
-  (through iCloud for Windows; until 30 Nov 2026 it was `OneDrive\Apps\Baby Log\`, kept as it
-  was). One small file per entry, under
+  (through iCloud for Windows; until 30 Nov 2026 it was `OneDrive\Apps\Baby Log\`, copied over
+  byte for byte by `tools/move_journal.py` and then cleared). One small file per entry, under
   `events\<date>\` (the date is the day the file was *written*, not the day of the entry, so
   a correction to last week lands in today's folder — that is deliberate) and `children\`.
   Never edited, only added to. Leave it alone; there is nothing in it to read by hand.
@@ -263,7 +275,7 @@ minute or so later).
   so in the log; close Excel and it catches up.
 - **Day sheets** → `Yisen File\Day sheets\<date>.html` when you press **Save day sheet**: a
   printable copy of one day in the hospital's layout. Open it in any browser, from any device
-  that can see OneDrive.
+  that can see the folder.
 - **Settings** → `data\settings.json` in the project folder (the PC's label, units and so on).
   The phones keep theirs on the phone.
 
@@ -279,11 +291,12 @@ range — one row per day — which is the thing to take to the pediatrician.
 
 ### Sync now on the PC
 
-The PC has no Microsoft sign-in: the OneDrive app on Windows downloads what the phones
-upload, and Baby Log reads that folder every minute. **Sync now**, beside the entries pill
-at the top right, reads it at once and says *Synced · N new* or *Synced · nothing new*.
-If a phone's entry is still missing, the OneDrive app has not downloaded it yet: click the
-OneDrive cloud in the taskbar to see whether it is syncing or paused.
+The PC has no sign-in of its own: iCloud for Windows downloads what the phones write, and
+Baby Log reads that folder every minute. **Sync now**, beside the entries pill at the top
+right, reads it at once and says *Synced · N new* or *Synced · nothing new*. If a phone's entry
+is still missing, iCloud for Windows has not downloaded it yet: open iCloud for Windows from
+the taskbar to see whether iCloud Drive is syncing, and keep the `baby-log` folder on
+*Always keep on this device*.
 
 ### The weight-for-age chart
 

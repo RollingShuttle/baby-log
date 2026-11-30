@@ -1,8 +1,8 @@
 import Foundation
 
-/// The iCloud Drive folder the user chose in the Files picker, holding the same children/ and
-/// events/<day>/ files as the OneDrive app folder. The family shares it in the Files app, so
-/// both phones and the PC (iCloud for Windows) see one journal; nothing here talks to a server.
+/// The iCloud Drive folder the user chose in the Files picker, holding the journal's children/
+/// and events/<day>/ files. The family shares it in the Files app, so both phones and the PC
+/// (iCloud for Windows) see one journal; nothing here talks to a server.
 /// The choice is kept as a bookmark, and access to it is held for the life of the process.
 /// Every read and write is coordinated: a file the other phone wrote may still be in iCloud
 /// only, and a coordinated read is what downloads it and waits.
@@ -132,6 +132,23 @@ enum FolderStore {
         return status != .notDownloaded
     }
 
+    /// Whether the folder has `relative`, on this phone or still in iCloud (where an older
+    /// system shows it as a hidden ".<name>.icloud" stand-in).
+    static func exists(root: URL, relative: String) -> Bool {
+        let url = root.appendingPathComponent(relative)
+        if FileManager.default.fileExists(atPath: url.path) { return true }
+        let standIn = url.deletingLastPathComponent().appendingPathComponent("." + url.lastPathComponent + ".icloud")
+        return FileManager.default.fileExists(atPath: standIn.path)
+    }
+
+    /// A file iCloud would long since have brought to this phone if the folder were kept
+    /// downloaded: the child file, or an event in a day folder (UTC) before `cutoff`.
+    static func isOld(_ relative: String, before cutoff: String) -> Bool {
+        if relative.hasPrefix("children/") { return true }
+        let parts = relative.split(separator: "/")
+        return parts.count == 3 && String(parts[1]) < cutoff
+    }
+
     /// Ask iCloud for every file at once, so the reads that follow mostly find them arriving.
     static func startDownloads(root: URL, paths: [String]) {
         for rel in paths {
@@ -154,6 +171,40 @@ enum FolderStore {
             data = try? Data(contentsOf: readURL)
         }
         return data
+    }
+
+    /// Files already on this phone, read under one coordination per batch instead of one per
+    /// file: the first read of a folder is a couple of thousand files, and each coordination is
+    /// a round trip to the system. A batch not granted in time (a file in it was not on the
+    /// phone after all, and its download holds the batch) is read file by file instead.
+    static func readMany(root: URL, paths: [String]) -> [String: Data] {
+        let found = Collected()
+        let queue = OperationQueue()
+        let batch = 200
+        var start = 0
+        while start < paths.count {
+            let chunk = Array(paths[start ..< min(start + batch, paths.count)])
+            start += batch
+            let intents = chunk.map { NSFileAccessIntent.readingIntent(with: root.appendingPathComponent($0), options: []) }
+            let coordinator = NSFileCoordinator(filePresenter: nil)
+            let done = DispatchSemaphore(value: 0)
+            coordinator.coordinate(with: intents, queue: queue) { error in
+                if error == nil {
+                    DispatchQueue.concurrentPerform(iterations: intents.count) { i in
+                        if let data = try? Data(contentsOf: intents[i].url) { found.put(chunk[i], data) }
+                    }
+                }
+                done.signal()
+            }
+            if done.wait(timeout: .now() + 20) == .timedOut {
+                coordinator.cancel()
+                _ = done.wait(timeout: .now() + 5)
+            }
+            for rel in chunk where !found.has(rel) {
+                if let data = read(root: root, relative: rel, cloud: true) { found.put(rel, data) }
+            }
+        }
+        return found.all
     }
 
     /// Write one new file, creating its day folder when needed; both steps coordinated, so
@@ -185,4 +236,64 @@ enum FolderStore {
         if let e = coordError { throw e }
         if let e = failure { throw e }
     }
+}
+
+/// What the lanes of a batched read found, under a lock.
+private final class Collected: @unchecked Sendable {
+    private let lock = NSLock()
+    private var files: [String: Data] = [:]
+
+    func put(_ rel: String, _ data: Data) {
+        lock.lock()
+        files[rel] = data
+        lock.unlock()
+    }
+    func has(_ rel: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return files[rel] != nil
+    }
+    var all: [String: Data] {
+        lock.lock()
+        defer { lock.unlock() }
+        return files
+    }
+}
+
+/// Tells the model when something in the chosen folder changes (the other phone's entry
+/// arriving through iCloud, the PC's through iCloud for Windows), so it is read within seconds
+/// instead of at the next minute's read. Registered only while the app is in front: a file
+/// presenter in a suspended app can hold up the coordinated writes of iCloud and other apps.
+final class FolderWatcher: NSObject, NSFilePresenter {
+    private let url: URL
+    private let queue: OperationQueue
+    private let onChange: @Sendable () -> Void
+    private var active = false
+
+    init(url: URL, onChange: @escaping @Sendable () -> Void) {
+        self.url = url
+        self.onChange = onChange
+        queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        super.init()
+    }
+
+    var presentedItemURL: URL? { url }
+    var presentedItemOperationQueue: OperationQueue { queue }
+
+    /// Main thread only.
+    func start() {
+        if active { return }
+        active = true
+        NSFileCoordinator.addFilePresenter(self)
+    }
+    func stop() {
+        if !active { return }
+        active = false
+        NSFileCoordinator.removeFilePresenter(self)
+    }
+
+    func presentedSubitemDidAppear(at url: URL) { onChange() }
+    func presentedSubitemDidChange(at url: URL) { onChange() }
+    func presentedItemDidChange() { onChange() }
 }

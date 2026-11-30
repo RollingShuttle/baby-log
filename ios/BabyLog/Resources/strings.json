@@ -2529,15 +2529,35 @@
       "where": "iPhone Settings, the Storage section: count",
       "zh-Hans": "文件夹里有 {n} 个文件"
     },
+    "storage.gotIt": {
+      "en": "Got it",
+      "where": "iPhone Today card: dismisses the Keep Downloaded advice",
+      "zh-Hans": "知道了"
+    },
     "storage.icloudFolder": {
       "en": "iCloud folder: {name}",
       "where": "iPhone Settings, the Storage section: the folder in use",
       "zh-Hans": "iCloud 文件夹：{name}"
     },
+    "storage.keepDownloaded": {
+      "en": "In the Files app, press and hold the shared folder → Keep Downloaded (iOS 18 and later). Do it on every phone that uses it. Otherwise iCloud may move files off the phone to save space, and the other phone's new entries wait for a download.",
+      "where": "iPhone Today card, Settings Storage section and the first run: how to keep the folder downloaded",
+      "zh-Hans": "在“文件”app 里长按共享的文件夹 → 选“保持下载”（Keep Downloaded，iOS 18 及以上）。每部使用它的手机都要设置一次。否则 iCloud 可能为了省空间把文件移出手机，另一部手机记的新内容也要等下载完才看得到。"
+    },
+    "storage.keepDownloadedTitle": {
+      "en": "Keep the folder on this phone",
+      "where": "iPhone Today card and Settings: title of the Keep Downloaded advice",
+      "zh-Hans": "让文件夹一直留在手机上"
+    },
     "storage.lastRead": {
       "en": "Last read {time}",
       "where": "iPhone Settings, the Storage section: time of the last folder read",
       "zh-Hans": "上次读取 {time}"
+    },
+    "storage.notKeptDownloaded": {
+      "en": "{n} files of earlier days were not on this phone and had to come from iCloud: the folder is not kept downloaded.",
+      "where": "iPhone Today card and Settings: a read found old files still in iCloud",
+      "zh-Hans": "有 {n} 个前几天的文件不在这部手机上，要从 iCloud 重新下载：这个文件夹还没有设为“保持下载”。"
     },
     "storage.oneDrive": {
       "en": "OneDrive (Microsoft account)",

@@ -26,14 +26,9 @@ After that, every update is *pull, then Run*.
    ever enters the project file or the repository.
 5. **Open `ios/BabyLog.xcodeproj`.** Select the *BabyLog* target → *Signing & Capabilities*;
    *Automatically manage signing* should be ticked and the team already shown. The bundle ID is
-   `com.rollingshuttle.babylog`; if Apple says it is taken, change it there **and** in
-   `ios/BabyLog/Config.swift` (`bundleId`, `callbackScheme`, `redirectUri`) **and** in the Entra
-   step below — the three must match.
-6. **Entra, the iOS platform** (once, on any computer): portal.azure.com → *App registrations*
-   → *Baby Log* → *Authentication* → *Add a platform* → *iOS / macOS* → Bundle ID
-   `com.rollingshuttle.babylog` → *Configure*. That registers the redirect
-   `msauth.com.rollingshuttle.babylog://auth` the app signs in through. The existing web
-   platform stays; nothing else changes (same client ID, same one scope).
+   `com.rollingshuttle.babylog`; if Apple says it is taken, change it there (and for the watch
+   targets). Since 30 Nov 2026 nothing else names it: there is no Microsoft sign-in, so no Entra
+   platform to keep in step.
 
 ## Putting it on a phone
 
@@ -42,10 +37,9 @@ After that, every update is *pull, then Run*.
    choose it in Xcode's run destination (top bar, next to *BabyLog*), press **Run** (⌘R).
    The first time, the phone asks you to trust the developer: *Settings → General → VPN &
    Device Management* → your team → *Trust*.
-8. In the app: tap the sync pill → *Sign in with Microsoft* → the same Microsoft account the PC
-   and the web app use. The first sync pulls the whole journal (a few pages of listing, then
-   six downloads at a time: seconds, not minutes). Then *Settings* (gear) → *Who is holding
-   this phone?* → **Dad** or **Mom**.
+8. In the app: *Choose an iCloud folder* → the shared `baby-log` folder (see *Storage* below),
+   and set that folder to *Keep Downloaded* in the Files app. Then *Settings* (gear) → *Who is
+   holding this phone?* → **Dad** or **Mom**.
 9. The other phone: the same steps 6–7 with that phone plugged in, or, once Stage 3 is built,
    TestFlight. A build from a paid team runs for a year before it needs another Run.
 
@@ -166,7 +160,28 @@ The plan's Stages 2–5 list them in order.
 
 ## Storage: an iCloud folder
 
-The app can keep the journal in an **iCloud Drive folder you choose** instead of OneDrive. The
+**Since 30 Nov 2026 this is the only storage:** the OneDrive mode, the Microsoft sign-in and the
+Entra iOS platform are gone from the app. The first launch
+of a build without them clears what the OneDrive version left on the phone: any entry of the
+folder's child that is in the old mirror but not in the folder is written into the folder first,
+then the mirror, its outbox and the Microsoft sign-in are deleted. An install that was still on
+OneDrive starts at the first-run screen and chooses the folder.
+
+**Keep Downloaded, on every phone.** In the Files app press and hold the shared folder → *Keep
+Downloaded* (iOS 18 and later; there is no API for an app to set it). Then iCloud never moves the
+journal off the phone and fetches the other phone's new files as they arrive. The app shows the
+advice on the first run, in Settings → Storage, and as a card on Today until *Got it*; the card
+comes back when a read finds files of earlier days still in iCloud.
+
+**How the app reads the folder quickly.** The index of every file it has read is kept in the
+app's own storage (`Application Support/BabyLog/folder-cache.json`, never in the shared folder):
+journal files never change, so a launch shows the cache at once, lists the folder, and reads
+only names it has not seen. New files on the phone are read in batches of 200 under one
+coordinated read each; files still in iCloud are downloaded all at once and read as they arrive.
+While the app is in front a file presenter on the folder notices the other phone's files within
+seconds; the read every minute stays as the guarantee.
+
+The app can keep the journal in an **iCloud Drive folder you choose**. The
 files are exactly the same (`children/` and `events/<day>/`, one small JSON file per entry), so
 nothing about the journal changes; there is no Microsoft sign-in and no sync step — the phone
 reads and writes the folder, and iCloud carries the files to the other phone (and, later, the PC).
@@ -184,42 +199,22 @@ so the app needs no iCloud capability or entitlement.
    its iCloud Drive. (Apple words these screens a little differently between iOS versions.) The
    app's Settings repeats this as a hint under the folder name.
 
-**Copy the journal in first.** A phone that finds the folder empty offers to start a new log —
-the family's log would then be split in two. Before the first phone switches, copy the
-`children` and `events` folders from `OneDrive\Apps\Baby Log` into the new iCloud folder (on
-the PC with iCloud for Windows, or on the Mac in Finder). A plain copy is all it takes: the
-files never change once written, and the phone reads them like any other.
+**Each phone chooses it** on its first-run screen: *Choose an iCloud folder* (选择 iCloud 文件夹)
+→ pick the shared folder → *Open*. The app reads it (*Reading the folder…*, then *Getting n
+files from iCloud…* for files not on that phone yet) and shows *iCloud · n entries* in the pill.
+When the chosen folder is empty, that screen asks *Who is this log for?* and starts a new log —
+this is how a friend with their own folder begins. *Settings → Storage → Choose another folder*
+(换一个文件夹) switches later.
 
-**Each phone chooses it:** *Settings → Storage → **Switch to an iCloud folder*** (设置 → 存储位置 →
-改用 iCloud 文件夹) → pick the shared folder → *Open*. The app reads it (*Reading the folder…*,
-then *Getting n files from iCloud…* for files not on that phone yet) and shows
-*iCloud · n entries* in the pill. A phone installed fresh shows the same choice as its first
-screen (*Choose an iCloud folder*), with *Use OneDrive instead* below it for the transition;
-when the chosen folder is empty, that screen asks *Who is this log for?* and starts a new log —
-this is how a friend with their own folder begins.
+The app reads the folder when it opens, when it comes back to the front, within seconds of a
+change while it is open (the watcher), once a minute while it is open, on pull-to-refresh, and
+on a tap of the pill (or *Read the folder again* in Settings). Its own entries are written
+straight into the folder.
 
-**OneDrive stays until both phones are switched.** A phone already signed in to Microsoft keeps
-working exactly as before until its Settings switches it, and *Switch back to OneDrive* undoes
-the switch. While one phone is on iCloud and the other on OneDrive their entries do not meet,
-so switch both the same day, right after the copy. The PC app still reads
-`OneDrive\Apps\Baby Log`; pointing it at the same iCloud folder through iCloud for Windows is
-the next step.
+## The PC
 
-In iCloud mode the app reads the folder when it opens, when it comes back to the front, once a
-minute while it is open, on pull-to-refresh, and on a tap of the pill (or *Read the folder
-again* in Settings). Its own entries are written straight into the folder.
-
-## How sync works now (and why it is fast)
-
-The phone keeps a mirror of the OneDrive app folder (the same `children/` and
-`events/<day>/` files) and an outbox. A sync uploads the outbox, then asks Graph for the
-folder's **delta** — everything that changed since the last sync, in pages of a few hundred —
-and downloads only the files it does not have, six at a time through pre-authorised download
-links that do not count against Graph's request budget. The first sync of a thousand files is
-seconds; a later sync usually finds a handful. The web app listed day folders one by one and
-fetched files one by one, which is why 200 entries took twenty minutes there.
-
-The PC has no sync of its own and needs none: the OneDrive desktop client keeps
-`OneDrive\Apps\Baby Log` on disk, and the app scans that folder every 60 seconds (guide/RUNNING.md).
-What the phones upload appears on the PC as soon as the OneDrive client has fetched it,
-usually within a minute.
+The PC has no sync of its own and needs none: iCloud for Windows keeps
+`iCloudDrive\app data\baby-log` on disk (set it to *Always keep on this device*), and the app
+scans that folder every 60 seconds (guide/RUNNING.md). What the phones write appears on the PC
+as soon as iCloud for Windows has fetched it. (Until 30 Nov 2026 the phones synced a mirror of
+the OneDrive app folder through Graph's delta; that code is gone.)

@@ -53,10 +53,11 @@ both may run at once.
    date in `tools/paper_sheet.json`. The repo may be public for Pages, so commits use the
    repo-local noreply identity (`RollingShuttle`) — never a personal email.
 7. **The phone creates a child only when its journal has none** — the first-run setup (owner's
-   decision, 30 Nov 2026; it used to be PC-only). In OneDrive mode the phone reaches only the
-   app folder (`Files.ReadWrite.AppFolder`, the one scope — never widen it); in iCloud-folder
-   mode only the folder the user picked, and it writes nothing there but `children/` and
-   `events/` files (no outbox, no state). The PC never calls Graph.
+   decision, 30 Nov 2026; it used to be PC-only). The iPhone reaches only the iCloud folder the
+   user picked, and writes nothing there but `children/` and `events/` files (no outbox, no
+   state, no cache — its index cache lives in the app's own storage). The PC never calls Graph;
+   the frozen web app in `docs/` is the only Graph client left (`Files.ReadWrite.AppFolder`,
+   the one scope — never widen it).
 8. Every file read and write says `encoding="utf-8"`; paths and notes carry CJK. LF endings, no
    BOM. Plain browser globals in JS, no build step, and every JS file must also parse under
    Node 16 (no top-level await outside a function, no `??=`, no `.at()`).
@@ -267,3 +268,20 @@ install shows `OnboardingView` (choose folder → found child, or `ChildForm` �
 the PC's `write_child` shape). Settings → Storage switches either way during the transition.
 Next: copy the OneDrive journal into the iCloud folder, point the PC (journal and Excel
 output) at it through iCloud for Windows, then retire Graph/Auth.
+
+**30 Nov 2026, later — iCloud only.** Both phones moved to the shared folder, the journal was
+copied over and verified (`tools/move_journal.py`), and OneDrive was cleared (the old app folder
+and the old `文档/Yisen File/Baby Log.xlsx` went to the Recycle Bin; OneDrive's own recycle bin
+keeps them 30 days). The iPhone app lost its OneDrive mode: `Config.swift`, `Sync/Auth.swift`,
+`Graph.swift` and `SyncEngine.swift` are deleted, `Journal` is folder-only, and
+`Journal.retireMirror` (once, after a whole read that found the child) writes any of the child's
+events the old mirror has and the folder lacks into the folder, then deletes the mirror and the
+keychain sign-in. Reading is faster: `Journal/FolderCache.swift` keeps the index in Application
+Support keyed by the folder's path (files are immutable, so a name read once is never read
+again), `FolderStore.readMany` reads new local files 200 per coordination, `FolderWatcher` (an
+`NSFilePresenter`, registered only while the app is in front) triggers a read 1.5 s after a
+change, a read asked for during a read runs after it, and a minute with nothing new does not
+re-resolve. The *Keep Downloaded* advice is on the first run, in Settings → Storage and as a
+Today card (`bl.keep_downloaded_seen`) that returns when a read finds files of earlier days still
+in iCloud (`AppModel.oldInCloud`). `tests/test_ios.py` checks no Microsoft sign-in is left.
+
