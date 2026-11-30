@@ -244,15 +244,18 @@ minute or so later).
 
 ## Part 4 — Where the data goes
 
-- **The journal** → `C:\Users\<you>\OneDrive\Apps\Baby Log\`. One small file per entry, under
+- **The journal** → the shared iCloud Drive folder, on the PC `C:\Users\<you>\iCloudDrive\app data\baby-log\`
+  (through iCloud for Windows; until 30 Nov 2026 it was `OneDrive\Apps\Baby Log\`, kept as it
+  was). One small file per entry, under
   `events\<date>\` (the date is the day the file was *written*, not the day of the entry, so
   a correction to last week lands in today's folder — that is deliberate) and `children\`.
   Never edited, only added to. Leave it alone; there is nothing in it to read by hand.
-- **The readable spreadsheet** → `C:\Users\<you>\OneDrive\文档\Yisen File\Baby Log.xlsx`, rebuilt
+- **The readable spreadsheet** → `…\iCloudDrive\app data\baby-log\Yisen File\Baby Log.xlsx` (inside the
+  shared folder, so a phone can open it in the Files app), rebuilt
   from the journal by the PC: sheets **Feeds**, **Diapers**, **Sleep**, **Pumping**, **Growth**,
   **Tummy**, **Health**, **Notes**, **Daily** (one row per day, every day from the first entry to today)
   and **About**. The PC rebuilds it when it starts, twenty seconds after anything you change on
-  the PC, and within a minute of a phone's entries arriving through OneDrive.
+  the PC, and within a minute of a phone's entries arriving through iCloud.
 
   **Do not type into `Baby Log.xlsx`.** It is regenerated whole, and your typing would be lost
   the next time. Correct entries in the app instead. The last thirty versions are kept in

@@ -24,7 +24,9 @@ and `data/` from the folder it sits in. Everything else has a folder — `tests/
 `tools/update.py` both pass `--add-data "%~dp0docs\core.js;docs"` as well as the `static` one).
 `rollup.py` carries the Python port of the same arithmetic, function for function.
 
-The journal is `OneDrive/Apps/Baby Log/` (`config.yaml: paths.app_folder`, env
+The journal is the shared iCloud Drive folder `iCloudDrive/app data/baby-log/` since 30 Nov 2026
+(copied from `OneDrive/Apps/Baby Log/` by `tools/move_journal.py`, idempotent, byte-checked; the
+Excel output is its `Yisen File/` subfolder) (`config.yaml: paths.app_folder`, env
 `BABY_LOG_APP_FOLDER` overrides). The readable files go to `OneDrive/文档/Yisen File/`
 (`paths.output_folder`, `BABY_LOG_OUTPUT_FOLDER`). Port **8766**; the whiskey app holds 8765 and
 both may run at once.
