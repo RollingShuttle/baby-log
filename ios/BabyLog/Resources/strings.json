@@ -1254,6 +1254,11 @@
       "where": "Growth and Health columns",
       "zh-Hans": "时间"
     },
+    "growth.disclaimer": {
+      "en": "For reference only; it does not replace your doctor's assessment.",
+      "where": "Growth screen (PC) and Trends (iPhone): the weight-for-age chart, under the source line",
+      "zh-Hans": "仅供参考，不能代替医生的评估。"
+    },
     "growth.headCm": {
       "en": "Head (cm)",
       "where": "growth editor field",
@@ -2588,6 +2593,21 @@
       "en": "Storage",
       "where": "iPhone Settings, the Storage section: heading",
       "zh-Hans": "存储位置"
+    },
+    "storage.uploadError": {
+      "en": "iCloud says: {error}",
+      "where": "iPhone Settings, Storage section: the upload error iCloud reports",
+      "zh-Hans": "iCloud 提示：{error}"
+    },
+    "storage.uploadHint": {
+      "en": "iOS sometimes holds back uploads to a shared folder. If they stay, open the folder in the Files app once: the upload starts at once. Also check Low Power Mode, the folder owner's iCloud storage, and Settings → Cellular → iCloud Drive.",
+      "where": "iPhone Settings, Storage section: shown while entries wait for upload",
+      "zh-Hans": "iOS 有时会推迟共享文件夹的上传。如果一直不动，在“文件”app 里打开一下这个文件夹，就会马上开始上传。也请检查：低电量模式是否开着、文件夹主人的 iCloud 储存空间是否已满、设置 → 蜂窝网络 → iCloud 云盘是否打开。"
+    },
+    "storage.waitingUpload": {
+      "en": "iCloud · {n} of this phone's entries not uploaded yet",
+      "where": "iPhone sync pill and Settings: files this phone wrote that iCloud has not uploaded",
+      "zh-Hans": "iCloud · 本机有 {n} 条还没上传"
     },
     "swipe.delete": {
       "en": "Delete",

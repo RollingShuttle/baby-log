@@ -43,6 +43,7 @@ struct WeightForAgeSection: View {
                     Text(S("growth.wfaLegend"))
                     Text(S("growth.ratingNote"))
                     Text(S("growth.wfaSource"))
+                    Text(S("growth.disclaimer"))
                 }
                 .font(.caption)
             }

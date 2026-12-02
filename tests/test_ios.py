@@ -12,7 +12,8 @@ IOS = ROOT / "ios"
 SWIFT = (sorted((IOS / "BabyLog").rglob("*.swift")) + sorted((IOS / "BabyLogWatch").rglob("*.swift"))
          + sorted((IOS / "BabyLogWatchWidgets").rglob("*.swift")))
 HEX24 = re.compile(r"\b[0-9A-F]{24}\b")
-TEXT_SUFFIXES = (".swift", ".json", ".pbxproj", ".xcworkspacedata", ".xcstrings", ".plist", ".entitlements")
+TEXT_SUFFIXES = (".swift", ".json", ".pbxproj", ".xcworkspacedata", ".xcstrings", ".plist", ".entitlements",
+                 ".xcprivacy")
 
 
 class TestIOS(unittest.TestCase):
@@ -118,6 +119,23 @@ class TestIOS(unittest.TestCase):
                 self.assertIn("import UniformTypeIdentifiers", src, p)
             if ".sink" in src or "AnyCancellable" in src:
                 self.assertIn("import Combine", src, p)
+
+    def test_app_store_declarations(self):
+        """What App Store review requires of every target: a privacy manifest (nothing tracked or
+        collected, UserDefaults with its reason), and no non-exempt encryption declared once."""
+        import plistlib
+        reasons = {"BabyLog": "CA92.1", "BabyLogWatch": "1C8F.1", "BabyLogWatchWidgets": "1C8F.1"}
+        for target, reason in reasons.items():
+            with open(IOS / target / "PrivacyInfo.xcprivacy", "rb") as f:
+                m = plistlib.load(f)
+            self.assertIs(m["NSPrivacyTracking"], False, target)
+            self.assertEqual(m["NSPrivacyCollectedDataTypes"], [], target)
+            api = {a["NSPrivacyAccessedAPIType"]: a["NSPrivacyAccessedAPITypeReasons"] for a in m["NSPrivacyAccessedAPITypes"]}
+            self.assertEqual(api, {"NSPrivacyAccessedAPICategoryUserDefaults": [reason]}, target)
+        for target in ("BabyLog", "BabyLogWatch"):
+            with open(IOS / target / "Info.plist", "rb") as f:
+                self.assertIs(plistlib.load(f)["ITSAppUsesNonExemptEncryption"], False, target)
+        self.assertTrue((ROOT / "PRIVACY.md").is_file())
 
     def test_no_personal_data(self):
         for p in SWIFT + [IOS / "BabyLog.xcodeproj" / "project.pbxproj"]:

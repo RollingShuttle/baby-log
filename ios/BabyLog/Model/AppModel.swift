@@ -97,6 +97,11 @@ final class AppModel: ObservableObject {
     /// Files of earlier days that a read found still in iCloud, not on this phone: the folder is
     /// not set to Keep Downloaded (or iCloud moved them off to save space). Kept for the session.
     @Published private(set) var oldInCloud = 0
+    /// This phone's entries of the last two days that iCloud has not uploaded yet, and the error
+    /// iCloud gives for them, if any; checked after every read of the folder. On an invited
+    /// phone iOS sometimes holds uploads back until the folder is opened in the Files app.
+    @Published private(set) var waitingUpload = 0
+    @Published private(set) var uploadError: String? = nil
     /// The "keep the folder downloaded" card on Today was dismissed (or the first run showed
     /// the same advice). It comes back when a read finds old files off the phone.
     @Published var keepDownloadedSeen: Bool {
@@ -330,6 +335,7 @@ final class AppModel: ObservableObject {
         if folderJournal == nil || folderFailed { return S("sync.folderUnavailable") }
         if downloading > 0 { return S("storage.downloading", ["n": String(downloading)]) }
         if !folderReady { return S("onboard.reading") }
+        if waitingUpload > 0 { return S("storage.waitingUpload", ["n": String(waitingUpload)]) }
         return S("sync.folderStatus", ["n": String(events.count)])
     }
     /// The Today card and the first run's advice have been read.
@@ -472,12 +478,29 @@ final class AppModel: ObservableObject {
             folderReady = true
             saveCache(f)
             retireOneDrive(f)
+            checkUploads(f)
         }
         rescanning = false
         folderTask = nil
         if rescanAgain {
             rescanAgain = false
             rescanFolder()
+        }
+    }
+    /// How many of this phone's recent files are still waiting for iCloud (FolderStore.uploadState).
+    private func checkUploads(_ f: Journal) {
+        let cutoff = Names.utcDate(Date().addingTimeInterval(-2 * 86400))
+        let mine = f.records.filter { rel, rec in
+            rec.device == device && rel.hasPrefix("events/") && !FolderStore.isOld(rel, before: cutoff)
+        }.map { $0.key }
+        let root = f.root
+        Task { [weak self] in
+            let state = await Task.detached(priority: .utility) {
+                FolderStore.uploadState(root: root, paths: mine)
+            }.value
+            guard let self = self, self.folderJournal === f else { return }
+            self.waitingUpload = state.waiting
+            self.uploadError = state.error
         }
     }
     /// The index to disk when it has grown, off the main thread (FolderCache).

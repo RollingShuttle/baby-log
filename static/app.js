@@ -2067,7 +2067,8 @@ function wfaCard(child, pts, std) {
     el("div", { class: "gw-foot" },
       el("div", {}, "Grey lines, bottom to top: P3, P10, P25, P50 (bold), P75, P90, P97. The shaded band is P25–P75."),
       el("div", {}, "Ratings follow the standard's Table 1: ≥P97 upper, P75–P97 above average, P25–P75 average, P3–P25 below average, <P3 lower. Anything from P3 to P97 is normal; a steady course along the lines matters more than the exact number."),
-      el("div", { title: std.source || "" }, "China's growth standard for children under 7 (WS/T 423—2022)")));
+      el("div", { title: std.source || "" }, "China's growth standard for children under 7 (WS/T 423—2022)"),
+      el("div", {}, "For reference only; it does not replace your doctor's assessment.")));
 }
 
 function wfaVerdict(std, sex, last) {

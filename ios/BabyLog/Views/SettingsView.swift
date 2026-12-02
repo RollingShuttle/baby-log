@@ -66,6 +66,12 @@ struct SettingsView: View {
             if model.storage == "folder" {
                 Text(S("storage.icloudFolder", ["name": model.folderName]))
                 Text(model.statusText).font(.footnote).foregroundStyle(.secondary)
+                if model.waitingUpload > 0 {
+                    Text(S("storage.uploadHint")).font(.footnote).foregroundStyle(.orange)
+                }
+                if let problem = model.uploadError {
+                    Text(S("storage.uploadError", ["error": problem])).font(.footnote).foregroundStyle(.red)
+                }
                 Button(S("storage.reread")) { model.requestSync(after: 0) }
                     .disabled(model.busy)
                 Text(S("storage.files", ["n": String(model.journal.fileCount)])).font(.footnote)

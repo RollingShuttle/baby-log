@@ -149,6 +149,26 @@ enum FolderStore {
         return parts.count == 3 && String(parts[1]) < cutoff
     }
 
+    /// Of `paths` (files this phone wrote), how many iCloud has not uploaded yet, and the first
+    /// upload error it reports (the owner's iCloud storage full, say). Reads status only; a
+    /// folder outside iCloud reports nothing.
+    static func uploadState(root: URL, paths: [String]) -> (waiting: Int, error: String?) {
+        var waiting = 0
+        var error: String? = nil
+        for rel in paths {
+            let url = root.appendingPathComponent(rel)
+            guard let values = try? url.resourceValues(forKeys: [.ubiquitousItemIsUploadedKey,
+                                                                .ubiquitousItemUploadingErrorKey]) else { continue }
+            if values.ubiquitousItemIsUploaded == false {
+                waiting += 1
+                if error == nil, let problem = values.ubiquitousItemUploadingError {
+                    error = problem.localizedDescription
+                }
+            }
+        }
+        return (waiting, error)
+    }
+
     /// Ask iCloud for every file at once, so the reads that follow mostly find them arriving.
     static func startDownloads(root: URL, paths: [String]) {
         for rel in paths {
