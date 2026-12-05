@@ -2310,6 +2310,10 @@ function appCard() {
       if (r.behind > 0) {
         line.textContent = `${r.behind} update(s) available — latest: ${r.latest}`;
         now.hidden = false;
+      } else if (r.stale) {
+        // The code on this PC is newer than the app (it was written here, so nothing is behind).
+        line.textContent = "This app is older than the code on this PC: Update now rebuilds it.";
+        now.hidden = false;
       } else {
         line.textContent = `Up to date · ${r.current}`;
       }

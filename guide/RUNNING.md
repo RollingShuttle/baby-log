@@ -328,7 +328,8 @@ settings), so every window, a browser tab and the app after an update or a reins
 in it. Anything not yet in the string table stays in English.
 
 The same card checks GitHub each time Settings is first opened and says *Up to date* or
-*N update(s) available*. **Update now** opens a small window that downloads the new code and
+*N update(s) available*, or *This app is older than the code on this PC* when the code was
+changed on this PC itself after the app was built. **Update now** opens a small window that downloads the new code and
 rebuilds the app; Baby Log closes and opens again by itself in about a minute. Nothing is
 lost: every saved entry is already a file. (`update.bat` still does the same by hand.)
 

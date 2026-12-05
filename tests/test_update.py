@@ -96,11 +96,30 @@ class TestTheOrderOfOperations(unittest.TestCase):
         with mock.patch.object(update, "check_repo", return_value=True), \
              mock.patch.object(update, "pull", return_value=(True, False)), \
              mock.patch.object(update, "EXE", ROOT / "tools" / "update.py"), \
+             mock.patch.object(update, "exe_is_stale", return_value=False), \
              mock.patch.object(update, "rebuild") as built, \
              mock.patch.object(update, "stop_app") as stopped:
             self.assertEqual(update.main(), 0)
         built.assert_not_called()
         stopped.assert_not_called()
+
+    def test_an_app_older_than_its_code_is_rebuilt_with_nothing_new(self):
+        """The PC the code is written on: commits never come down, yet the app is out of date."""
+        with mock.patch.object(update, "check_repo", return_value=True), \
+             mock.patch.object(update, "pull", return_value=(True, False)), \
+             mock.patch.object(update, "EXE", ROOT / "tools" / "update.py"), \
+             mock.patch.object(update, "exe_is_stale", return_value=True), \
+             mock.patch.object(update, "stop_app", return_value=True) as stopped, \
+             mock.patch.object(update, "rebuild", return_value=True) as built, \
+             mock.patch.object(update, "run", fake_run({})):
+            self.assertEqual(update.main(), 0)
+        stopped.assert_called_once()
+        built.assert_called_once()
+
+    def test_staleness_is_bundle_is_stale_on_this_checkout(self):
+        with mock.patch.object(update.bundle, "is_stale", return_value=True) as asked:
+            self.assertTrue(update.exe_is_stale())
+        asked.assert_called_once_with(update.EXE, update.ROOT)
 
     def test_a_missing_app_is_built_even_with_nothing_new(self):
         """A fresh clone has the code and no executable."""

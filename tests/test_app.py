@@ -1323,7 +1323,19 @@ class TestUpdateAndLanguage(AppCase):
         with mock.patch.object(app_mod, "_git", side_effect=answers):
             r = self.c.get("/api/update/check")
         self.assertEqual(r.get_json(), {"ok": True, "behind": 3, "current": "2026-11-13 10:00",
-                                        "latest": "Fix the sync"})
+                                        "latest": "Fix the sync", "stale": False})
+
+    def test_check_reports_an_app_older_than_its_code(self):
+        """Nothing behind GitHub, but the exe predates the code beside it: Update now is offered."""
+        with mock.patch.object(app_mod, "_git", side_effect=[(True, ""), (True, "0"), (True, "2026-12-05 12:00")]), \
+             mock.patch.object(app_mod, "_app_is_stale", return_value=True):
+            r = self.c.get("/api/update/check")
+        self.assertEqual(r.get_json()["behind"], 0)
+        self.assertTrue(r.get_json()["stale"])
+
+    def test_run_from_source_is_never_stale(self):
+        self.assertFalse(getattr(app_mod.sys, "frozen", False))
+        self.assertFalse(app_mod._app_is_stale())
 
     def test_check_up_to_date_names_no_commit(self):
         with mock.patch.object(app_mod, "_git", side_effect=[(True, ""), (True, "0"), (True, "2026-11-13 10:00")]):

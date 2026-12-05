@@ -31,6 +31,7 @@ from pathlib import Path
 import yaml
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+import bundle
 import rollup as rollup_mod
 import store as store_mod
 
@@ -78,7 +79,19 @@ def update_status():
     n = int(behind) if behind.strip().isdigit() else 0
     _, current = _git("log", "-1", "--format=%cd", "--date=format:%Y-%m-%d %H:%M", "HEAD")
     latest = _git("log", "-1", "--format=%s", "origin/main")[1][:120] if n else ""
-    return {"ok": True, "behind": n, "current": current, "latest": latest}
+    return {"ok": True, "behind": n, "current": current, "latest": latest, "stale": _app_is_stale()}
+
+
+def _app_is_stale():
+    """The running exe is older than the code in the checkout it sits in. On the PC the code is
+    written on nothing is ever behind GitHub, so without this Update now never offered the
+    rebuild (bundle.py). Run from source, the code is always the running one."""
+    if not getattr(sys, "frozen", False):
+        return False
+    try:
+        return bundle.is_stale(Path(sys.executable), REPO_DIR)
+    except OSError:
+        return False
 
 
 def _spawn_updater():

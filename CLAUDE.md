@@ -213,7 +213,10 @@ stays English; the choice is `localStorage["bl.pc.lang"]`. The table is served a
 `/i18n/strings.json` and bundled into the exe (a third `--add-data` in `build_exe.bat` and
 `tools/update.py`). Settings → *This app* runs `GET /api/update/check` (git fetch, commits behind)
 and **Update now** → `POST /api/update/run`, which starts `tools/update.py --relaunch` in its own
-console: pull, close the app, rebuild, reopen. iOS work no longer gets verifier workflows: the
+console: pull, close the app, rebuild, reopen. The check also reports `stale` and the updater
+rebuilds when the exe is older than any file it is built from (`bundle.is_stale`, 5 Dec 2026): on
+this PC, where the code is written, nothing is ever behind GitHub, so the app had kept its 29 Nov
+build after the growth disclaimer was committed — rebuild here after committing PC changes. iOS work no longer gets verifier workflows: the
 owner's Xcode build is the check (owner's request, 7 Nov 2026).
 
 **15 Nov 2026 — weight-for-age chart.** The owner chose China's national standard WS/T 423—2022

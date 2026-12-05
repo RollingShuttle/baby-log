@@ -16,8 +16,10 @@ Four things it is careful about:
     touch them. If you have edited any tracked file yourself, the pull is refused rather than
     forced, and it says which file.
   * The libraries are only reinstalled when requirements.txt actually changed.
-  * The rebuild is skipped when nothing came down and the app is already there, because it takes
-    twenty seconds and would otherwise run every time for nothing.
+  * The rebuild is skipped when nothing came down and the app is newer than every file it is
+    built from, because it takes twenty seconds and would otherwise run every time for nothing.
+    "Nothing came down" alone is not enough: on the PC the code is written on, nothing ever does
+    (bundle.is_stale).
 """
 from __future__ import annotations
 
@@ -32,6 +34,9 @@ ROOT = Path(__file__).resolve().parent.parent  # this script lives in tools/
 EXE = ROOT / "Baby Log.exe"
 REQUIREMENTS = ROOT / "requirements.txt"
 
+sys.path.insert(0, str(ROOT))   # bundle.py sits at the root, beside the app it describes
+import bundle  # noqa: E402
+
 
 def run(args, **kw):
     """Run a command in the project folder and hand back (ok, output)."""
@@ -41,6 +46,11 @@ def run(args, **kw):
     except FileNotFoundError:
         return False, f"{args[0]} is not installed, or not on the PATH."
     return done.returncode == 0, (done.stdout or "") + (done.stderr or "")
+
+
+def exe_is_stale():
+    """The app is missing or older than the code it is built from."""
+    return bundle.is_stale(EXE, ROOT)
 
 
 def digest(path):
@@ -177,10 +187,12 @@ def main(relaunch=False):
     if not ok:
         return 1
 
-    if not changed and EXE.exists():
+    if not changed and not exe_is_stale():
         print()
         print("Nothing to do — this machine is already current.")
         return 0
+    if not changed and EXE.exists():
+        print("  the app is older than the code on this PC, so it is rebuilt.")
 
     if digest(REQUIREMENTS) != before:
         print("requirements.txt changed.")

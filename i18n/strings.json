@@ -1939,6 +1939,11 @@
       "where": "PC Settings: the card with the language and the update",
       "zh-Hans": "本程序"
     },
+    "pc.appStale": {
+      "en": "This app is older than the code on this PC: Update now rebuilds it.",
+      "where": "PC Settings: nothing is behind GitHub, but the code on this PC changed after the app was built",
+      "zh-Hans": "这个程序比这台电脑上的代码旧：点“立即更新”重新生成。"
+    },
     "pc.checkUpdates": {
       "en": "Check for updates",
       "where": "PC Settings: button",
