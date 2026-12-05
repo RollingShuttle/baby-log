@@ -289,8 +289,11 @@ in iCloud (`AppModel.oldInCloud`). `tests/test_ios.py` checks no Microsoft sign-
 `PrivacyInfo.xcprivacy` (no tracking, nothing collected; UserDefaults with reason CA92.1 on the
 phone, 1C8F.1 — the app group — on the watch app and its complications), both Info.plists say
 `ITSAppUsesNonExemptEncryption = false`, the weight-for-age chart carries `growth.disclaimer`
-(PC and iPhone), and `PRIVACY.md` at the root is the privacy policy (EN + 中文) for the App Store
-listing; `test_ios.test_app_store_declarations` holds all of it. On the wife's phone (the folder's
+(PC and iPhone); `test_ios.test_app_store_declarations` holds all of it. The privacy policy and
+help page (EN + 中文) for the App Store listing live in their own public repository,
+`RollingShuttle/babylog-support` (Pages: `https://rollingshuttle.github.io/babylog-support/` and
+`…/privacy`), so the listing never points at this repo and the child's details in it; update
+that repo's `privacy.md` whenever what the app keeps or shares changes. On the wife's phone (the folder's
 invited participant) iOS often held uploads back until the folder was opened in the Files app:
 after every read the phone now checks its own events of the last two days with
 `FolderStore.uploadState` (`ubiquitousItemIsUploaded`, `ubiquitousItemUploadingError`), the pill

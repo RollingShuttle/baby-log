@@ -135,7 +135,6 @@ class TestIOS(unittest.TestCase):
         for target in ("BabyLog", "BabyLogWatch"):
             with open(IOS / target / "Info.plist", "rb") as f:
                 self.assertIs(plistlib.load(f)["ITSAppUsesNonExemptEncryption"], False, target)
-        self.assertTrue((ROOT / "PRIVACY.md").is_file())
 
     def test_no_personal_data(self):
         for p in SWIFT + [IOS / "BabyLog.xcodeproj" / "project.pbxproj"]:
