@@ -1494,7 +1494,27 @@ function renderCatchup() {
             el("span", { class: "loggroup" },
               el("button", { class: "logbtn diaper wet", type: "button", onclick: () => catchupDiaper(true, false) }, "Wet"),
               el("button", { class: "logbtn diaper dirty", type: "button", onclick: () => catchupDiaper(false, true) }, "Dirty"),
-              el("button", { class: "logbtn diaper", type: "button", onclick: () => catchupDiaper(true, true) }, "Both")))),
+              el("button", { class: "logbtn diaper", type: "button", onclick: () => catchupDiaper(true, true) }, "Both")),
+            el("label", { class: "cu-check" }, el("input", { type: "checkbox", id: "cu-washed" }), el("span", {}, "Bottom washed"))),
+          el("div", { class: "cu-group cu-activity" },
+            el("span", { class: "cu-group-h" }, "Tummy & sun"),
+            el("span", { class: "cu-other" },
+              el("input", { type: "number", id: "cu-minutes", min: "1", max: "1440", step: "1", placeholder: "min", "aria-label": "Minutes" }),
+              el("button", { class: "chip", type: "button", onclick: () => catchupActivity("tummy") }, "Tummy time"),
+              el("button", { class: "chip", type: "button", onclick: () => catchupActivity("sun") }, "Sun time"))),
+          el("div", { class: "cu-group cu-growth" },
+            el("span", { class: "cu-group-h" }, "Growth"),
+            el("span", { class: "cu-other" },
+              ...[["cu-kg", "Weight (kg)", "0.01"], ["cu-length", "Length (cm)", "0.1"], ["cu-head", "Head (cm)", "0.1"]].map(([id, label, step]) =>
+                el("input", { type: "number", id, min: "0", step, placeholder: label, "aria-label": label,
+                  onkeydown: (x) => { if (x.key === "Enter") { x.preventDefault(); catchupGrowth(); } } })),
+              el("button", { class: "chip", type: "button", onclick: catchupGrowth }, "Add"))),
+          el("div", { class: "cu-group cu-note" },
+            el("span", { class: "cu-group-h" }, "Note"),
+            el("span", { class: "cu-other" },
+              el("input", { type: "text", id: "cu-note", "aria-label": "Note",
+                onkeydown: (x) => { if (x.key === "Enter") { x.preventDefault(); catchupNote(); } } }),
+              el("button", { class: "chip", type: "button", onclick: catchupNote }, "Add")))),
         el("div", { class: "ed-msg", id: "cu-msg", hidden: true }),
         el("div", { class: "cu-formula muted small", id: "cu-formula" }),
         el("div", { id: "cu-list" }),
@@ -1569,8 +1589,56 @@ function catchupFeed(mlv) {
   return catchupWrite((time) => ({ type: "feed", end: time, data: { bottles: [{ kind: "formula", ml: mlv, formula: name }] } }), `feed ${amount(mlv)}`);
 }
 
+// "Bottom washed" applies to the next diaper tapped, then clears: each slip says it or not.
 function catchupDiaper(wet, dirty) {
-  return catchupWrite(() => ({ type: "diaper", end: null, data: { wet, dirty } }), wet && dirty ? "wet + dirty" : (wet ? "wet" : "dirty"));
+  const box = document.getElementById("cu-washed");
+  const washed = !!(box && box.checked);
+  const said = (wet && dirty ? "wet + dirty" : (wet ? "wet" : "dirty")) + (washed ? " · bottom washed" : "");
+  return catchupWrite(() => ({ type: "diaper", end: null, data: { wet, dirty, washed } }), said)
+    .then((ok) => { if (ok && box) box.checked = false; return ok; });
+}
+
+// Tummy time or sun time (one `tummy` type, its activity). The minutes may stay empty: a session
+// whose length nobody wrote down is still worth having on the day.
+function catchupActivity(activity) {
+  const box = document.getElementById("cu-minutes");
+  const raw = box ? box.value : "";
+  const minutes = raw === "" ? null : Math.round(Number(raw));
+  if (minutes != null && !(minutes > 0 && minutes <= 1440)) {
+    catchupMsg("Minutes must be between 1 and 1440", "err");
+    return Promise.resolve(false);
+  }
+  const name = activity === "sun" ? "Sun time" : "Tummy time";
+  return catchupWrite(() => ({ type: "tummy", end: null, data: { minutes, activity } }), minutes != null ? `${name} ${minutes} min` : name)
+    .then((ok) => { if (ok && box) box.value = ""; return ok; });
+}
+
+// Weight, length and head from the paper. Weight is typed in kg (a figure of 30 or more is read
+// as grams, the way the shorthand reads it); the plausibility check is the shorthand's own.
+function catchupGrowth() {
+  const num = (id) => { const v = (document.getElementById(id) || {}).value; return v === "" || v == null ? null : Number(v); };
+  const kg = num("cu-kg"), len = num("cu-length"), head = num("cu-head");
+  if (kg == null && len == null && head == null) {
+    catchupMsg("Type a weight, length or head first", "err");
+    return Promise.resolve(false);
+  }
+  const data = { weight_g: kg == null ? null : Math.round(kg < 30 ? kg * 1000 : kg),
+    length_cm: len == null ? null : Math.round(len * 10) / 10, head_cm: head == null ? null : Math.round(head * 10) / 10 };
+  const bad = typeof Bulk !== "undefined" ? Bulk.checkGrowth(data) : null;
+  if (bad) { catchupMsg(bad, "err"); return Promise.resolve(false); }
+  return catchupWrite(() => ({ type: "growth", end: null, data }), Core.describe({ type: "growth", data }, unit()))
+    .then((ok) => {
+      if (ok) for (const id of ["cu-kg", "cu-length", "cu-head"]) { const b = document.getElementById(id); if (b) b.value = ""; }
+      return ok;
+    });
+}
+
+function catchupNote() {
+  const box = document.getElementById("cu-note");
+  const text = box ? box.value.trim() : "";
+  if (!text) { catchupMsg("Type the note first", "err"); return Promise.resolve(false); }
+  return catchupWrite(() => ({ type: "note", end: null, data: {}, note: text }), `note · ${text}`)
+    .then((ok) => { if (ok && box) box.value = ""; return ok; });
 }
 
 // ---------------------------------------------------------------- Bulk entry
@@ -1585,7 +1653,7 @@ const bulk = { parsed: null, entries: [], timer: null, saving: false };
 
 function bulkPanel() {
   const text = el("textarea", { id: "bulk-text", class: "bulk-text", rows: "12", spellcheck: "false",
-    placeholder: "11/02\n0130 70\n0315 w\n0540 70 enfamil # spat up a little\n0800 wd\n11/03\n0100 80",
+    placeholder: "11/02\n0130 70\n0315 w 洗\n0540 90-20 enfamil # spat up a little\n0800 wd\n1000 抬头 15\n1300-1500 睡\n1600 体重 5.2\n11/03\n0100 80",
     "aria-label": "Bulk entry",
     oninput: (x) => { bulkMirror(x.target.value); bulkGrow(x.target); bulkSchedule(); },
     onkeydown: (x) => { if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) { x.preventDefault(); bulkSave(); } } });
@@ -1598,10 +1666,16 @@ function bulkPanel() {
     el("div", { class: "bulk-legend" },
       el("span", {}, code("11/02"), " a day header · 日期"),
       el("span", {}, code("0130 70"), " time then ml = feed · 时间 + 毫升 = 喝奶"),
+      el("span", {}, code("0130 90-20"), " made − left · 冲90剩20"),
       el("span", {}, code("w"), " / ", code("尿"), " wet"),
       el("span", {}, code("d"), " / ", code("屎"), " dirty"),
       el("span", {}, code("wd"), " / ", code("尿屎"), " both"),
-      el("span", {}, code("# note"), " 备注"),
+      el("span", {}, code("w 洗"), " bottom washed · 洗屁股"),
+      el("span", {}, code("抬头 15"), " / ", code("t 15"), " tummy time, min"),
+      el("span", {}, code("晒 20"), " / ", code("s 20"), " sun time, min"),
+      el("span", {}, code("2200-0130 睡"), " sleep · 睡觉"),
+      el("span", {}, code("体重 5.2 身长 59.7 头围 39.3"), " growth · 5.2kg · 10.4斤"),
+      el("span", {}, code("# note"), " 备注 · ", code("0900 # 打疫苗"), " a note on its own"),
       el("span", { class: "muted" }, "a formula name may follow the ml: ", code("70 enfamil"))),
     el("div", { class: "bulk-grid" },
       el("div", { class: "bulk-left" }, text),
@@ -1657,9 +1731,16 @@ function bulkRender() {
   bulk.entries = parsed.rows.filter((r) => r.kind === "entry");
   const c = parsed.counts || {};
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  // The four kinds a slip always has, then the rarer ones only when there are some.
+  const extra = [];
+  if (c.tummy) extra.push(`${c.tummy} tummy`);
+  if (c.sun) extra.push(`${c.sun} sun`);
+  if (c.sleep) extra.push(plural(c.sleep, "sleep", "sleeps"));
+  if (c.growth) extra.push(`${c.growth} growth`);
+  if (c.notes) extra.push(plural(c.notes, "note", "notes"));
   counts.textContent = bulk.entries.length || c.errors
-    ? [plural(c.feeds || 0, "feed", "feeds"), `${c.wet || 0} wet`, `${c.dirty || 0} dirty`, `${c.both || 0} both`,
-      plural(c.errors || 0, "error", "errors"), plural((parsed.days || []).length, "day", "days")].join(" · ")
+    ? [plural(c.feeds || 0, "feed", "feeds"), `${c.wet || 0} wet`, `${c.dirty || 0} dirty`, `${c.both || 0} both`]
+      .concat(extra, [plural(c.errors || 0, "error", "errors"), plural((parsed.days || []).length, "day", "days")]).join(" · ")
     : "";
   save.disabled = bulk.saving || !bulk.entries.length || !!c.errors;
   const rows = [];
@@ -1674,14 +1755,22 @@ function bulkRender() {
       el("td", { class: "bulk-line num" }, String(r.line)),
       el("td", { class: "num muted bulk-day-cell" }, r.date ? r.date.slice(5) : "—"),
       el("td", { class: "num bulk-time" }, r.hhmm || "—"),
-      el("td", { class: isErr ? "bulk-what mono" : "bulk-what" }, isErr ? r.text : Bulk.describe(r, unit())),
+      el("td", { class: isErr ? "bulk-what mono" : "bulk-what" }, isErr ? r.text : bulkDescribe(r)),
       el("td", { class: isErr ? "bulk-err" : "muted small" }, isErr ? r.error : (r.note || ""))));
   }
   preview.replaceChildren(rows.length
     ? el("table", { class: "bulk-table" },
       el("thead", {}, el("tr", {}, el("th", {}, "#"), el("th", {}, "Day"), el("th", {}, "Time"), el("th", {}, "Entry"), el("th", {}, "Note"))),
       el("tbody", {}, ...rows))
-    : el("div", { class: "empty" }, "Type the paper notes on the left — one day header, then one line per feed or diaper."));
+    : el("div", { class: "empty" }, "Type the paper notes on the left — one day header, then one line per entry."));
+}
+
+// The day sheet's own words (Core.describe) for every kind but a feed, whose formula and
+// made/leftover the shorthand's describe names.
+function bulkDescribe(r) {
+  if (r.type === "feed") return Bulk.describe(r, unit());
+  try { return Core.describe({ type: r.type, time: r.time, end: r.end, data: Core.validate(r.type, r.data) }, unit()); }
+  catch { return Bulk.describe(r, unit()); }
 }
 
 // One POST for the whole box. Duplicates (same type and minute as something already on file) are
@@ -1693,7 +1782,8 @@ async function bulkSave() {
   const c = (bulk.parsed && bulk.parsed.counts) || {};
   if (!entries.length) { bulkMsg("Nothing to save yet", "warn"); return; }
   if (c.errors) { bulkMsg(`Fix the ${c.errors === 1 ? "line in red" : `${c.errors} lines in red`} first`, "err"); return; }
-  const events = entries.map((r) => ({ type: r.type, time: r.time, data: r.data, note: r.note || "" }));
+  // Only a sleep has an end (its range's); everything else is a moment.
+  const events = entries.map((r) => ({ type: r.type, time: r.time, end: r.end || null, data: r.data, note: r.note || "" }));
   const save = document.getElementById("bulk-save");
   bulk.saving = true;
   save.disabled = true;

@@ -263,10 +263,11 @@ const DOC = [
   "# October slips", "10/30", "0130 70 Enfamil", "0300 w", "0345 d", "0500 wd", "", "2日",
   "0100 80", "0200 w # small", "9999 w", "0300 wd", "11/01", "0100 70", "0200 p", "0300 xyz",
 ].join("\n");
-t("counts", () => eq(P(DOC).counts, { feeds: 3, wet: 2, dirty: 2, both: 2, errors: 2, entries: 9 }));
-t("entries = feeds + wet + dirty + both", () => {
-  const c = P(DOC).counts;
-  return eq(c.entries, c.feeds + c.wet + c.dirty + c.both);
+t("counts", () => eq(P(DOC).counts, { feeds: 3, wet: 2, dirty: 2, both: 2, tummy: 0, sun: 0, sleep: 0,
+  growth: 0, notes: 0, errors: 2, entries: 9 }));
+t("entries = every kind counted", () => {
+  const c = P(DOC + "\n0100-0300 睡\n1000 抬头 15\n1100 晒 20\n0900 体重 5.2\n0930 # hi").counts;
+  return eq(c.entries, c.feeds + c.wet + c.dirty + c.both + c.tummy + c.sun + c.sleep + c.growth + c.notes);
 });
 t("days are sorted and distinct, from the entries (2日 under 10/30 is October)", () =>
   eq(P(DOC).days, ["2026-10-02", "2026-10-30", "2026-11-01"]));
@@ -277,18 +278,18 @@ t("one row per line, 1-based, original text kept, CRLF split", () => {
   return eq(r.rows.map((x) => [x.line, x.text]), [[1, "11/02"], [2, "0100 w"], [3, ""], [4, "0200 70"]]);
 });
 t("row shape: exactly the contract's keys", () => {
-  const keys = ["line", "kind", "date", "hhmm", "type", "data", "note", "time", "text", "error"].sort();
+  const keys = ["line", "kind", "date", "hhmm", "type", "data", "note", "time", "end", "text", "error"].sort();
   const r = P(DOC);
   for (const x of r.rows) if (canon(Object.keys(x).sort()) !== canon(keys)) return "row " + x.line + " has " + Object.keys(x);
   return true;
 });
 t("an entry row in full", () => eq(row("11/02\n下午1:30 70 Enfamil # ok", 1), {
   line: 2, kind: "entry", date: "2026-11-02", hhmm: "13:30", type: "feed",
-  data: feedData(70, "Enfamil"), note: "ok", time: "2026-11-02T13:30:00-06:00",
+  data: feedData(70, "Enfamil"), note: "ok", time: "2026-11-02T13:30:00-06:00", end: null,
   text: "下午1:30 70 Enfamil # ok", error: null }));
 t("a header row in full", () => eq(row("11月2日"), {
   line: 1, kind: "header", date: "2026-11-02", hhmm: null, type: null, data: null, note: "",
-  time: null, text: "11月2日", error: null }));
+  time: null, end: null, text: "11月2日", error: null }));
 t("feed data validates with Core", () => {
   const r = row("11/02\n0200 70 Enfamil", 1);
   const v = Core.validate("feed", r.data);
@@ -338,6 +339,107 @@ t("describe agrees with Core.describe for the same data", () => {
   const core = Core.describe({ type: "feed", time: r.time, end: null, data: Core.validate("feed", r.data) }, "ml");
   return eq(Bulk.describe(r, "ml").slice(0, core.length), core);
 });
+
+// -- the extras (5 Dec 2026): washed, made/left, tummy, sun, sleep, growth, notes ----------
+const washed = (wet, dirty) => ({ wet, dirty, washed: true });
+for (const [text, want] of [
+  ["w 洗", washed(true, false)], ["wd 洗屁股", washed(true, true)], ["d washed", washed(false, true)],
+  ["尿屎洗", washed(true, true)], ["w+wash", washed(true, false)], ["屎 洗屁股", washed(false, true)],
+]) {
+  t("washed " + text, () => eq(pick(row("11/02\n0300 " + text, 1), ["type", "data", "error"]),
+    { type: "diaper", data: want, error: null }));
+}
+t("washed alone is not a diaper", () => eq(row("11/02\n0300 洗", 1).error, "unreadable entry: 洗"));
+t("washed validates with Core", () => eq(Core.validate("diaper", row("11/02\n0300 wd 洗", 1).data).washed, true));
+t("describe washed", () => eq(Bulk.describe(row("11/02\n0300 w 洗", 1), "ml"), "Wet · bottom washed"));
+
+const madeData = (made, left, formula) => ({ bottles: [{ kind: "formula", ml: made - left, formula }], made_ml: made, leftover_ml: left });
+for (const text of ["90-20", "90 - 20", "90剩20", "冲90剩20", "made 90 left 20", "90ml-20ml", "奶90-20"]) {
+  t("made/left " + text, () => eq(pick(row("11/02\n0200 " + text, 1), ["type", "data", "error"]),
+    { type: "feed", data: madeData(90, 20, "Similac"), error: null }));
+}
+t("made/left with a formula carries it", () =>
+  eq(row("11/02\n0200 90-20 enfamil\n0300 80", 2, { formulas: ["Enfamil"] }).data, feedData(80, "Enfamil")));
+t("made/left: nothing drunk", () => eq(row("11/02\n0200 90-90", 1).error, "nothing drunk: 90 left of 90"));
+t("made/left: leftover 0 is a whole bottle", () => eq(row("11/02\n0200 90-0", 1).data, madeData(90, 0, "Similac")));
+t("made/left validates with Core", () => {
+  const v = Core.validate("feed", row("11/02\n0200 90-20", 1).data);
+  return eq([v.made_ml, v.leftover_ml, v.bottles[0].ml], [90, 20, 70]);
+});
+t("describe made/left", () =>
+  eq(Bulk.describe(row("11/02\n0200 90-20 Enfamil", 1), "ml"), "70 ml formula · Enfamil · made 90 ml, left 20 ml"));
+
+const act = (minutes, activity) => ({ minutes, activity });
+for (const [text, want] of [
+  ["抬头 15", act(15, "tummy")], ["抬头15", act(15, "tummy")], ["抬头15分钟", act(15, "tummy")], ["t 15", act(15, "tummy")],
+  ["T15", act(15, "tummy")], ["tummy 15 min", act(15, "tummy")], ["趴 10", act(10, "tummy")], ["抬头", act(null, "tummy")],
+  ["晒 20", act(20, "sun")], ["晒太阳20分", act(20, "sun")], ["s 20", act(20, "sun")], ["sun 20m", act(20, "sun")],
+  ["晒太阳", act(null, "sun")],
+]) {
+  t("activity " + text, () => eq(pick(row("11/02\n1000 " + text, 1), ["type", "data", "end", "error"]),
+    { type: "tummy", data: want, end: null, error: null }));
+}
+t("activity minutes from a range", () => eq(pick(row("11/02\n1000-1015 抬头", 1), ["type", "data", "time", "end"]),
+  { type: "tummy", data: act(15, "tummy"), time: "2026-11-02T10:00:00-06:00", end: null }));
+t("activity: minutes and a range is refused", () =>
+  eq(row("11/02\n1000-1015 抬头 15", 1).error, "give the minutes or a time range, not both"));
+t("activity: 0 minutes is refused", () => eq(row("11/02\n1000 t 0", 1).error, "minutes must be between 1 and 1440"));
+t("activity validates with Core", () => eq(Core.validate("tummy", row("11/02\n1000 晒 20", 1).data), act(20, "sun")));
+t("describe tummy and sun", () => eq(["抬头 15", "晒 20", "抬头"].map((x) => Bulk.describe(row("11/02\n1000 " + x, 1), "ml")),
+  ["Tummy time 15 min", "Sun time 20 min", "Tummy time"]));
+
+t("sleep across midnight", () => eq(pick(row("11/01\n2200-0130 睡", 1), ["type", "data", "time", "end"]),
+  { type: "sleep", data: {}, time: "2026-11-01T22:00:00-06:00", end: "2026-11-02T01:30:00-06:00" }));
+t("sleep across the DST change keeps the clock times", () =>
+  eq(pick(row("10/31\n2300-0300 sleep", 1), ["time", "end"]),
+    { time: "2026-10-31T23:00:00-05:00", end: "2026-11-01T03:00:00-06:00" }));
+t("sleep words", () => eq(["sleep", "zz", "睡觉", "nap", "Z", "小睡"].map((w) => row("11/02\n0100-0300 " + w, 1).type),
+  ["sleep", "sleep", "sleep", "sleep", "sleep", "sleep"]));
+t("range separators", () => eq(["0100-0300 睡", "0100~0300 睡", "0100到0300 睡", "1:00 - 3:00 睡", "0100～0300 睡", "0100至0300 睡"]
+  .map((x) => row("11/02\n" + x, 1).end), Array(6).fill("2026-11-02T03:00:00-06:00")));
+t("an afternoon range ends in the afternoon", () => eq(row("11/02\n下午1:30-3:00 睡", 1).end, "2026-11-02T15:00:00-06:00"));
+t("an evening range ends after midnight", () => eq(row("11/01\n晚上9:00-1:00 睡", 1).end, "2026-11-02T01:00:00-06:00"));
+t("a sleep needs a range", () => eq(row("11/02\n0100 睡", 1).error, "a sleep needs a start and an end, e.g. 2200-0130 sleep"));
+t("a range on a feed or a diaper is refused", () => eq([row("11/02\n0100-0130 70", 1).error, row("11/02\n0100-0130 w", 1).error],
+  ["a time range is only for sleep, tummy time and sun time", "a time range is only for sleep, tummy time and sun time"]));
+t("a range ending later than now is refused", () => eq(row("11/03\n1300-1500 睡", 1).error, "ends later than now"));
+t("an unreadable end time", () => eq(row("11/02\n0100-xx 睡", 1).error, "unreadable end time"));
+t("start = end is refused", () => eq(row("11/02\n0100-0100 睡", 1).error, "the end is the same as the start"));
+t("sleep validates with Core", () => eq(Core.validate("sleep", row("11/01\n2200-0130 睡", 1).data), { where: null, timer: null }));
+t("describe sleep", () => eq(Bulk.describe(row("11/01\n2200-0130 睡", 1), "ml"), "Sleep 3h 30m"));
+t("a feed with a dash in it is still made/left, not a range", () => eq(row("11/02\n0200 90-20", 1).type, "feed"));
+
+const growth = (w, l, h) => ({ weight_g: w, length_cm: l, head_cm: h });
+for (const [text, want] of [
+  ["体重 5.2", growth(5200, null, null)], ["体重5.2", growth(5200, null, null)], ["5.2kg", growth(5200, null, null)],
+  ["5200g", growth(5200, null, null)], ["5200克", growth(5200, null, null)], ["10.4斤", growth(5200, null, null)],
+  ["weight 5.2", growth(5200, null, null)], ["wt 5200", growth(5200, null, null)], ["体重 5.2公斤", growth(5200, null, null)],
+  ["身长 59.7", growth(null, 59.7, null)], ["59.7cm", growth(null, 59.7, null)], ["len 59.7", growth(null, 59.7, null)],
+  ["头围 39.3", growth(null, null, 39.3)], ["head 39.3cm", growth(null, null, 39.3)], ["hc 39.3", growth(null, null, 39.3)],
+  ["体重 5.68 身长 59.7 头围 39.3", growth(5680, 59.7, 39.3)], ["5.68kg, 59.7cm, 头围39.3", growth(5680, 59.7, 39.3)],
+]) {
+  t("growth " + text, () => eq(pick(row("11/02\n0900 " + text, 1), ["type", "data", "error"]),
+    { type: "growth", data: want, error: null }));
+}
+t("growth: a weight given twice", () => eq(row("11/02\n0900 5.2kg 5.3kg", 1).error, "weight given twice"));
+t("growth: an implausible weight says so", () => eq(row("11/02\n0900 体重 52", 1).error, "weight looks wrong: 0.052 kg"));
+t("growth: an implausible head says so", () => eq(row("11/02\n0900 头围 93", 1).error, "head looks wrong: 93 cm"));
+t("growth: words after it", () => eq(row("11/02\n0900 体重 5.2 xyz", 1).error, "unreadable growth: 体重 5.2 xyz"));
+t("growth: a bare number is still a feed", () => eq(row("11/02\n0900 60", 1).type, "feed"));
+t("growth: a formula starting with g is still a feed", () =>
+  eq(row("11/02\n0900 70 gerber", 1, { lastFormula: null }).data, feedData(70, "Gerber")));
+t("growth validates with Core", () =>
+  eq(Core.validate("growth", row("11/02\n0900 体重 5.68 身长 59.7 头围 39.3", 1).data), growth(5680, 59.7, 39.3)));
+t("describe growth", () =>
+  eq(Bulk.describe(row("11/02\n0900 体重 5.68 头围 39.3", 1), "ml"), "Weight 5.68 kg · Head 39.3 cm"));
+
+t("a time and only a note is a note entry", () => eq(pick(row("11/02\n0900 # 打疫苗", 1), ["kind", "type", "data", "note", "error"]),
+  { kind: "entry", type: "note", data: {}, note: "打疫苗", error: null }));
+t("a time and an empty note is still nothing", () => eq(row("11/02\n0900 #", 1).error, "nothing after the time"));
+t("a note validates with Core", () => eq(Core.validate("note", row("11/02\n0900 # x", 1).data), { milestone: false }));
+t("counts for the extras", () =>
+  eq(P("11/02\n0100-0300 睡\n1000 抬头 15\n1100 晒 20\n0900 体重 5.2\n0930 # hi\n0300 w 洗\n0200 90-20").counts,
+    { feeds: 1, wet: 1, dirty: 0, both: 0, tummy: 1, sun: 1, sleep: 1, growth: 1, notes: 1, errors: 0, entries: 7 }));
 
 console.log(JSON.stringify(out));
 """

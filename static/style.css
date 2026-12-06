@@ -219,6 +219,9 @@ button.linkish.danger { color: var(--danger); }
 .cu-feed .chip.feed:hover { background: var(--feed); color: #fff; }
 .cu-other { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; }
 .cu-other input { width: 84px; }
+.cu-growth .cu-other input { width: 128px; }
+.cu-note .cu-other input { width: 200px; }
+.cu-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
 .cu-formula { margin-top: 8px; }
 #cu-list { margin-top: 6px; }
 

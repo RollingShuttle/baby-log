@@ -303,3 +303,12 @@ after every read the phone now checks its own events of the last two days with
 says `storage.waitingUpload` and Settings shows `storage.uploadHint` and any iCloud error. No API
 lets an app push iCloud to upload; this only makes the delay visible.
 
+**6 Dec 2026 — Catch up logs the extras.** The strip has **Bottom washed** (applies to the next
+diaper tap, then clears), **Tummy time · Sun time** with optional minutes, **Growth** (kg —
+30 or more reads as grams — length, head; `Bulk.checkGrowth` is the plausibility rule) and a
+**Note**. `static/bulk.js` reads `90-20` / `90剩20` (made − leftover, the phone's shape),
+`w 洗`, `抬头 15` / `t 15`, `晒 20` / `s 20`, time ranges (`2200-0130 睡` is a sleep with an end;
+a range on tummy/sun gives the minutes; on anything else it is refused), growth in any order
+(`体重 5.2`, `5.2kg`, `5200g`, `10.4斤`, `身长`/`len`, `头围`/`head`/`hc`) and `0900 # text` as a
+note of its own. Rows carry `end` (sleep only) and the bulk save sends it; the preview uses
+`Core.describe` for every kind but the feed.

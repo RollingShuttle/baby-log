@@ -128,8 +128,10 @@ label. The **Settings** tab carries a small number while anything is under Needs
   Every tummy-time entry from before sun time existed counts as tummy time.
 - **Catch up** (beside the log buttons) is for the paper slips written when no phone was to hand.
   Pick the date, then work down the slip: type a time, tap an amount (a feed) or **Wet · Dirty ·
-  Both** (a diaper) — each tap saves that entry straight away and lists it underneath, and only
-  the time clears, ready for the next line. The date stays until you change it. Every entry
+  Both** (a diaper; tick **Bottom washed** first if it was) — each tap saves that entry straight
+  away and lists it underneath, and only the time clears, ready for the next line. The same strip
+  logs **Tummy time · Sun time** (with the minutes, or none), **Growth** (weight in kg, length,
+  head) and a **Note**. The date stays until you change it. Every entry
   saved this way is an ordinary entry: tap it in the list to correct it.
 - **Bulk entry · 批量录入** (the panel under Catch up) is for a whole backlog — weeks of slips,
   twenty lines a day. Type one entry per line in shorthand and watch the preview on the right
@@ -143,7 +145,14 @@ label. The **Settings** tab carries a small number while anything is under Needs
   0410 d             dirty          (also "dirty", "p", 屎, 便)
   0505 wd            wet + dirty    (also "both", 尿屎)
   0630 80 enfamil    a feed with the formula named; it then carries to the lines below
+  0700 90-20         a bottle of 90 made, 20 left: 70 drunk (also 90剩20, 冲90剩20)
   0800 70 # spat up  anything after # is the note
+  0815 wd 洗         a diaper with the bottom washed (also "wash", 洗屁股)
+  1000 抬头 15       tummy time, 15 min (also t 15, tummy 15); 1000-1015 抬头 gives the minutes
+  1100 晒 20         sun time, 20 min (also s 20, sun 20, 晒太阳 20)
+  2200-0130 睡       a sleep, ending the next day here (also sleep, zz, 睡觉)
+  0900 体重 5.2 身长 59.7 头围 39.3   growth, any of the three (5.2kg, 5200g, 10.4斤, 59.7cm)
+  0930 # 打疫苗      a time and only a note is a note of its own
   ```
 
   Times take 130, 0130, 1:30, 13:30, "1:30 pm", 凌晨1:30, 下午1:30. A line it cannot read turns

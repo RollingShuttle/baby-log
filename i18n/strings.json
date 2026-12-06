@@ -259,6 +259,11 @@
       "where": "planned: bath editor field",
       "zh-Hans": "水温（°C）"
     },
+    "catchup.activity": {
+      "en": "Tummy & sun",
+      "where": "PC Catch up strip: the tummy time / sun time group",
+      "zh-Hans": "抬头 / 晒太阳"
+    },
     "catchup.add": {
       "en": "Add",
       "where": "PC Catch up: adds a typed amount; the PC Health screen's add button",
@@ -319,6 +324,16 @@
       "where": "PC Catch up: the formula line",
       "zh-Hans": "喂奶会记为 {formula}——可在任意一条喂奶的编辑页里更改。"
     },
+    "catchup.minutes": {
+      "en": "Minutes",
+      "where": "PC Catch up strip: the minutes field's label",
+      "zh-Hans": "分钟"
+    },
+    "catchup.minutesRange": {
+      "en": "Minutes must be between 1 and 1440",
+      "where": "PC Catch up strip: tummy/sun minutes out of range",
+      "zh-Hans": "分钟数要在 1 到 1440 之间"
+    },
     "catchup.noQuickAmounts": {
       "en": "No quick amounts — set the range in Settings, or type one:",
       "where": "PC Catch up when the range is unset",
@@ -374,6 +389,16 @@
       "where": "PC Catch up: Add tapped with no amount",
       "zh-Hans": "请先输入奶量"
     },
+    "catchup.typeGrowthFirst": {
+      "en": "Type a weight, length or head first",
+      "where": "PC Catch up strip: growth Add with nothing typed",
+      "zh-Hans": "请先输入体重、身长或头围"
+    },
+    "catchup.typeNoteFirst": {
+      "en": "Type the note first",
+      "where": "PC Catch up strip: note Add with nothing typed",
+      "zh-Hans": "请先输入备注"
+    },
     "catchup.typeTimeFirst": {
       "en": "Type the time first — the date stays, only the time clears",
       "where": "Catch up: refusal when a chip is tapped without a time",
@@ -383,6 +408,11 @@
       "en": "Type the time first (HH:MM)",
       "where": "PC Catch up: the same refusal",
       "zh-Hans": "请先输入时间（时:分）"
+    },
+    "catchup.weightKg": {
+      "en": "Weight (kg)",
+      "where": "PC Catch up strip: weight field, kilograms",
+      "zh-Hans": "体重（千克）"
     },
     "child.addChild": {
       "en": "Add child",
@@ -703,6 +733,11 @@
       "en": "blowout",
       "where": "Core.describe and the Day sheet diaper cell, lower case",
       "zh-Hans": "漏便"
+    },
+    "describe.diaperWashed": {
+      "en": "{what} · bottom washed",
+      "where": "PC day sheet, Catch up list and bulk preview: a diaper whose bottom was washed",
+      "zh-Hans": "{what} · 洗屁股"
     },
     "describe.entry": {
       "en": "Entry",
