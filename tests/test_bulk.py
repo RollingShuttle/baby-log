@@ -350,6 +350,17 @@ for (const [text, want] of [
     { type: "diaper", data: want, error: null }));
 }
 t("washed alone is not a diaper", () => eq(row("11/02\n0300 洗", 1).error, "unreadable entry: 洗"));
+// The quick English form (6 Dec 2026): a "+" after the diaper letters.
+for (const [text, want] of [
+  ["w+", washed(true, false)], ["d+", washed(false, true)], ["wd+", washed(true, true)], ["dw +", washed(true, true)],
+  ["wet+", washed(true, false)], ["p+", washed(false, true)], ["W+", washed(true, false)], ["wd wash", washed(true, true)],
+]) {
+  t("washed " + text, () => eq(pick(row("11/02\n315 " + text, 1), ["type", "hhmm", "data", "error"]),
+    { type: "diaper", hhmm: "03:15", data: want, error: null }));
+}
+t("a + alone is not a diaper", () => eq(row("11/02\n0300 +", 1).error, "unreadable entry: +"));
+t("a + after a feed is refused, not a washed diaper", () => eq(row("11/02\n0300 70+", 1).error, "unreadable entry: 70+"));
+t("a + on a tummy time is refused", () => eq(row("11/02\n0300 t+", 1).error, "unreadable entry: t+"));
 t("washed validates with Core", () => eq(Core.validate("diaper", row("11/02\n0300 wd 洗", 1).data).washed, true));
 t("describe washed", () => eq(Bulk.describe(row("11/02\n0300 w 洗", 1), "ml"), "Wet · bottom washed"));
 
@@ -421,6 +432,21 @@ for (const [text, want] of [
   t("growth " + text, () => eq(pick(row("11/02\n0900 " + text, 1), ["type", "data", "error"]),
     { type: "growth", data: want, error: null }));
 }
+// The short English letters (6 Dec 2026): l for length, h for head, beside len/hc.
+for (const [text, want] of [
+  ["l 59.7", growth(null, 59.7, null)], ["L59.7", growth(null, 59.7, null)], ["h 39.3", growth(null, null, 39.3)],
+  ["h39.3cm", growth(null, null, 39.3)], ["wt 5.2 l 59.7 h 39.3", growth(5200, 59.7, 39.3)],
+  ["5.2kg l59.7 h39.3", growth(5200, 59.7, 39.3)], ["h 39.3 wt 5.2", growth(5200, null, 39.3)],
+  ["len 59.7 hc 39.3", growth(null, 59.7, 39.3)], ["length 59.7 head 39.3", growth(null, 59.7, 39.3)],
+]) {
+  t("growth " + text, () => eq(pick(row("11/02\n900 " + text, 1), ["type", "hhmm", "data", "error"]),
+    { type: "growth", hhmm: "09:00", data: want, error: null }));
+}
+t("growth: h with no number is not growth", () => eq(row("11/02\n0900 h", 1).error, "unreadable entry: h"));
+t("growth: l given twice", () => eq(row("11/02\n0900 l 59 len 60", 1).error, "length given twice"));
+t("growth: a formula starting with h or l is still a feed", () =>
+  eq([row("11/02\n0900 70 hipp", 1, { lastFormula: null }).data, row("11/02\n0900 70 little oak", 1, { lastFormula: null }).data],
+    [feedData(70, "Hipp"), feedData(70, "Little Oak")]));
 t("growth: a weight given twice", () => eq(row("11/02\n0900 5.2kg 5.3kg", 1).error, "weight given twice"));
 t("growth: an implausible weight says so", () => eq(row("11/02\n0900 体重 52", 1).error, "weight looks wrong: 0.052 kg"));
 t("growth: an implausible head says so", () => eq(row("11/02\n0900 头围 93", 1).error, "head looks wrong: 93 cm"));
@@ -433,6 +459,21 @@ t("growth validates with Core", () =>
 t("describe growth", () =>
   eq(Bulk.describe(row("11/02\n0900 体重 5.68 头围 39.3", 1), "ml"), "Weight 5.68 kg · Head 39.3 cm"));
 
+// What the legend and the placeholder show, typed exactly so: all English, three-digit times.
+t("the legend's English lines", () => eq(
+  P("11/02\n130 70\n130 90-20\n315 w\n316 d\n317 wd\n318 w+\n1000 t 15\n1100 s 20\n1:30pm 80 # slow\n"
+    + "1300-1500 z\n900 wt 5.2 l 59.7 h 39.3\n930 # shots").counts,
+  { feeds: 3, wet: 2, dirty: 1, both: 1, tummy: 1, sun: 1, sleep: 1, growth: 1, notes: 1, errors: 0, entries: 12 }));
+t("a sleep across midnight with a three-digit end", () => eq(pick(row("11/01\n2200-130 z", 1), ["type", "time", "end"]),
+  { type: "sleep", time: "2026-11-01T22:00:00-06:00", end: "2026-11-02T01:30:00-06:00" }));
+t("the placeholder parses clean", () => {
+  const app = require("fs").readFileSync(require("path").join(require("path").dirname(%(bulk)s), "app.js"), "utf8");
+  const m = /placeholder: "(11\/02[^"]*)"/.exec(app);
+  if (!m) return "no placeholder found";
+  const r = P(JSON.parse('"' + m[1] + '"'));
+  const bad = r.rows.filter((x) => x.kind === "error").map((x) => x.text + ": " + x.error);
+  return bad.length ? bad.join("; ") : eq(r.counts.entries, 8);
+});
 t("a time and only a note is a note entry", () => eq(pick(row("11/02\n0900 # 打疫苗", 1), ["kind", "type", "data", "note", "error"]),
   { kind: "entry", type: "note", data: {}, note: "打疫苗", error: null }));
 t("a time and an empty note is still nothing", () => eq(row("11/02\n0900 #", 1).error, "nothing after the time"));

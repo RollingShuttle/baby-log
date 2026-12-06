@@ -61,7 +61,8 @@
 
   /** A translate(text) for one table: exact strings first, then the templates, longest first so
       the most specific one wins. Surrounding whitespace is kept; a value filling a placeholder is
-      translated too ("{type} saved" with "Feed"). */
+      translated too ("{type} saved" with "Feed"). A text joined with " · " is matched with care,
+      see translate(). */
   function make(table) {
     const exact = new Map();
     const templates = [];
@@ -74,9 +75,14 @@
       if (/\{[a-zA-Z]+\}/.test(en)) {
         // A template must carry words of its own, or "{a}" would match every text on the page.
         if (en.replace(/\{[a-zA-Z]+\}/g, "").replace(/[^A-Za-z]/g, "").length < 2) continue;
+        // {n} is always a number (a count, an amount, a percentile label such as "<1"); held to
+        // that, "{n} entry" cannot take "Bulk entry" for a count nor "{n} cm" half a growth line.
         const names = [];
-        const body = escapeRe(en).replace(/\\\{([a-zA-Z]+)\\\}/g, (m, n) => { names.push(n); return "(.+?)"; });
-        templates.push({ re: new RegExp("^" + body + "$"), names, zh, len: en.length });
+        const body = escapeRe(en).replace(/\\\{([a-zA-Z]+)\\\}/g, (m, n) => {
+          names.push(n);
+          return n === "n" ? "([<>]?-?\\d[\\d,.]*)" : "(.+?)";
+        });
+        templates.push({ re: new RegExp("^" + body + "$"), names, zh, len: en.length, dotted: en.indexOf(" · ") >= 0 });
       } else if (!exact.has(en)) {
         exact.set(en, zh);
       }
@@ -91,14 +97,33 @@
       const core = rest.slice(0, rest.length - trail.length);
       if (!core || !/[A-Za-z]/.test(core)) return text;
       if (exact.has(core)) return lead + exact.get(core) + trail;
+      // A text joined with " · " (a growth line, the bulk counts) would otherwise go to the first
+      // template that fits it at all, which lets one placeholder swallow the rest of the line:
+      // "Weight {weight}" took "5.2 kg · Length 59.7 cm" whole, "{n} sleep · {duration}" took the
+      // counts. So such a text tries, in order, a template written with " · " whose values hold
+      // no " · " ("{what} · bottom washed"), then each piece on its own — taken when any piece
+      // has a translation, so a formula's name or an English date beside it stays as it is — and
+      // only then the templates as before.
+      if (core.indexOf(" · ") >= 0) {
+        for (const t of templates) {
+          if (!t.dotted) continue;
+          const m = t.re.exec(core);
+          if (m && m.slice(1).every((v) => v.indexOf(" · ") < 0)) return lead + fill(t, m) + trail;
+        }
+        const parts = core.split(" · ");
+        const done = parts.map(translate);
+        if (done.some((d, i) => d !== parts[i])) return lead + done.join(" · ") + trail;
+      }
       for (const t of templates) {
         const m = t.re.exec(core);
-        if (!m) continue;
-        let out = t.zh;
-        t.names.forEach((n, i) => { out = out.split("{" + n + "}").join(translate(m[i + 1])); });
-        return lead + out + trail;
+        if (m) return lead + fill(t, m) + trail;
       }
       return text;
+    }
+    function fill(t, m) {
+      let out = t.zh;
+      t.names.forEach((n, i) => { out = out.split("{" + n + "}").join(translate(m[i + 1])); });
+      return out;
     }
     return translate;
   }

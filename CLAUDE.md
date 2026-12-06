@@ -310,5 +310,8 @@ diaper tap, then clears), **Tummy time · Sun time** with optional minutes, **Gr
 `w 洗`, `抬头 15` / `t 15`, `晒 20` / `s 20`, time ranges (`2200-0130 睡` is a sleep with an end;
 a range on tummy/sun gives the minutes; on anything else it is refused), growth in any order
 (`体重 5.2`, `5.2kg`, `5200g`, `10.4斤`, `身长`/`len`, `头围`/`head`/`hc`) and `0900 # text` as a
-note of its own. Rows carry `end` (sleep only) and the bulk save sends it; the preview uses
+note of its own. Every form has a short English spelling and the legend, placeholder and
+RUNNING.md lead with it (owner: typing `130 w` beats switching input methods): `w+`/`wd+` for
+washed, `t 15`, `s 20`, `2200-130 z`, `wt 5.2 l 59.7 h 39.3`; the legend's descriptions are
+`bulk.legend*` strings, so Chinese mode translates them and leaves the codes. Rows carry `end` (sleep only) and the bulk save sends it; the preview uses
 `Core.describe` for every kind but the feed.

@@ -279,6 +279,121 @@
       "where": "planned: bath editor field",
       "zh-Hans": "水温（°C）"
     },
+    "bulk.countBoth": {
+      "en": "{n} both",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 次尿湿 + 便便"
+    },
+    "bulk.countErrors.one": {
+      "en": "{n} error",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 处错误"
+    },
+    "bulk.countErrors.other": {
+      "en": "{n} errors",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 处错误"
+    },
+    "bulk.countGrowth": {
+      "en": "{n} growth",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 条成长记录"
+    },
+    "bulk.countNotes.one": {
+      "en": "{n} note",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 条备注"
+    },
+    "bulk.countNotes.other": {
+      "en": "{n} notes",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 条备注"
+    },
+    "bulk.countSleep.one": {
+      "en": "{n} sleep",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 次睡觉"
+    },
+    "bulk.countSleep.other": {
+      "en": "{n} sleeps",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 次睡觉"
+    },
+    "bulk.countSun": {
+      "en": "{n} sun",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 次晒太阳"
+    },
+    "bulk.countTummy": {
+      "en": "{n} tummy",
+      "where": "PC Bulk entry: the counts line under the preview",
+      "zh-Hans": "{n} 次抬头"
+    },
+    "bulk.legendChinese": {
+      "en": "Chinese works too:",
+      "where": "PC Bulk entry legend, before the Chinese words it reads",
+      "zh-Hans": "也可以写中文："
+    },
+    "bulk.legendDay": {
+      "en": "a day header",
+      "where": "PC Bulk entry legend, after 11/02",
+      "zh-Hans": "日期行"
+    },
+    "bulk.legendDiaper": {
+      "en": "wet · dirty · both",
+      "where": "PC Bulk entry legend, after w · d · wd",
+      "zh-Hans": "尿 · 屎 · 都有"
+    },
+    "bulk.legendFeed": {
+      "en": "time, then ml: a feed",
+      "where": "PC Bulk entry legend, after 130 70",
+      "zh-Hans": "时间，再写毫升：喝奶"
+    },
+    "bulk.legendFormula": {
+      "en": "a formula name may follow the ml:",
+      "where": "PC Bulk entry legend, before 70 enfamil",
+      "zh-Hans": "毫升后面可以写奶粉名："
+    },
+    "bulk.legendGrowth": {
+      "en": "weight kg, length, head",
+      "where": "PC Bulk entry legend, after wt 5.2 l 59.7 h 39.3",
+      "zh-Hans": "体重（公斤）、身长、头围"
+    },
+    "bulk.legendMade": {
+      "en": "made − left: 70 drunk",
+      "where": "PC Bulk entry legend, after 130 90-20",
+      "zh-Hans": "冲的 − 剩的：喝了 70"
+    },
+    "bulk.legendNote": {
+      "en": "a note on its own; # adds a note to any line",
+      "where": "PC Bulk entry legend, after 900 # shots",
+      "zh-Hans": "单独一条备注；任何一行加 # 都能写备注"
+    },
+    "bulk.legendSleep": {
+      "en": "a sleep, start-end",
+      "where": "PC Bulk entry legend, after 2200-130 z",
+      "zh-Hans": "睡觉，开始-结束"
+    },
+    "bulk.legendSun": {
+      "en": "sun time, minutes",
+      "where": "PC Bulk entry legend, after s 20",
+      "zh-Hans": "晒太阳，分钟"
+    },
+    "bulk.legendTummy": {
+      "en": "tummy time, minutes",
+      "where": "PC Bulk entry legend, after t 15",
+      "zh-Hans": "抬头，分钟"
+    },
+    "bulk.legendWashed": {
+      "en": "bottom washed too",
+      "where": "PC Bulk entry legend, after w+ · wd+",
+      "zh-Hans": "并且洗了屁股"
+    },
+    "bulk.madeLeft": {
+      "en": "made {made}, left {left}",
+      "where": "PC Bulk entry preview: a feed typed as made − left; {made}/{left} are amounts",
+      "zh-Hans": "冲 {made}，剩 {left}"
+    },
     "catchup.activity": {
       "en": "Tummy & sun",
       "where": "PC Catch up strip: the tummy time / sun time group",
@@ -1688,6 +1803,11 @@
       "en": "Feeding now",
       "where": "Now: the feed tile while a feed timer runs",
       "zh-Hans": "正在喂奶"
+    },
+    "now.feedsWord": {
+      "en": "feeds",
+      "where": "PC Today, the Now panel: the word after the day's feed count",
+      "zh-Hans": "次喂奶"
     },
     "now.lastDiaper": {
       "en": "Last diaper",

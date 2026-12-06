@@ -59,6 +59,18 @@ const out = {
   zhDay: I18n.zhDay("2026-11-01"),
   zhDayTime: (function () { const C = { fmtTime: () => "21:02" }; I18n.chineseDates(C); return C.fmtDateTime("2026-11-13T21:02:00-08:00"); })(),
   enSystem: I18n.resolved("en-US"),
+  growthLine: t("Weight 5.2 kg · Length 59.7 cm · Head 39.3 cm"),
+  counts: t("2 feeds · 1 wet · 0 dirty · 1 both · 1 tummy · 1 sun · 2 sleeps · 1 growth · 1 note · 0 errors · 1 day"),
+  washed: t("Wet · bottom washed"),
+  madeLeft: t("made 90 ml, left 20 ml"),
+  named: t("Feed · Enfamil"),
+  unknownPiece: t("one line per entry · 一行一条 · the preview updates as you type"),
+  heading: t("Bulk entry · 批量录入"),
+  wordNotCount: t("Bulk entry"),
+  percentile: t("percentile <1"),
+  decimal: t("2.5 oz"),
+  englishDate: t("Mon 23 Nov · 0 ml"),
+  feedLine: t("70 ml formula · Enfamil · made 90 ml, left 20 ml"),
 };
 console.log(JSON.stringify(out));
 """
@@ -83,6 +95,28 @@ class TestUnderNode(unittest.TestCase):
         self.assertEqual((got["zhSystem"], got["enSystem"]), ("zh-Hans", "zh-Hans"))
         self.assertEqual(got["zhDay"], "2026年11月1日 周日")
         self.assertEqual(got["zhDayTime"], "2026年11月13日 周五 21:02")
+        # Texts joined with " · " (6 Dec 2026): piece by piece, not one placeholder to the end.
+        kg, cm = zh("amount.kg"), zh("amount.cm")
+        self.assertEqual(got["growthLine"], " · ".join([
+            zh("describe.weight").replace("{weight}", kg.replace("{n}", "5.2")),
+            zh("describe.length").replace("{length}", cm.replace("{n}", "59.7")),
+            zh("describe.head").replace("{head}", cm.replace("{n}", "39.3"))]))
+        self.assertNotRegex(got["counts"], "[A-Za-z]")
+        self.assertEqual(got["counts"].count(" · "), 10)
+        self.assertEqual(got["washed"], zh("describe.diaperWashed").replace("{what}", zh("log.wet")))
+        self.assertEqual(got["madeLeft"], zh("bulk.madeLeft").replace("{made}", "90 毫升").replace("{left}", "20 毫升"))
+        self.assertEqual(got["named"], zh("catchup.feedWithFormula").replace("{formula}", "Enfamil"))
+        self.assertEqual(got["unknownPiece"], "one line per entry · 一行一条 · the preview updates as you type")
+        # {n} is a number only: a word in its place is not a count.
+        self.assertEqual((got["heading"], got["wordNotCount"]), ("Bulk entry · 批量录入", "Bulk entry"))
+        self.assertEqual(got["percentile"], zh("growth.percentile").replace("{n}", "<1"))
+        self.assertEqual(got["decimal"], zh("amount.oz").replace("{n}", "2.5"))
+        # A piece with no translation (a date, a formula's name) does not stop the others.
+        ml = zh("amount.ml")
+        self.assertEqual(got["englishDate"], "Mon 23 Nov · " + ml.replace("{n}", "0"))
+        self.assertEqual(got["feedLine"], " · ".join([
+            zh("describe.formulaAmount").replace("{amount}", ml.replace("{n}", "70")), "Enfamil",
+            zh("bulk.madeLeft").replace("{made}", ml.replace("{n}", "90")).replace("{left}", ml.replace("{n}", "20"))]))
 
     def test_parses_under_node_check(self):
         if not _node.NODE:

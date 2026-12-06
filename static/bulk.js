@@ -1,19 +1,21 @@
 /* Baby Log — the bulk-entry shorthand parser for the PC's Catch up screen (SPEC.md §6.2).
 
-   A month of paper slips, twenty-odd lines a day, typed as one line per entry:
+   A month of paper slips, twenty-odd lines a day, typed as one line per entry. Every form has
+   a short English spelling, the fast one to type (owner's request, 6 Dec 2026); the Chinese
+   words are accepted beside them:
 
        11/02                  a day header: 11/02 · 11-02 · 11.2 · 2026-11-02 · 11月2日 · 2日
-       0130 70 enfamil        01:30, a 70 ml formula feed of Enfamil
-       0130 90-20             a bottle of 90 made, 20 left: 70 drunk (also 90剩20, 冲90剩20)
-       345 w                  03:45, a wet diaper
-       0400 wd 洗             wet + dirty, bottom washed (also "wash", 洗屁股)
-       下午1:30 80 # slow     13:30, 80 ml of the last formula, note "slow"
-       1000 抬头 15           tummy time, 15 min (also t 15, tummy 15, 抬头15分钟)
-       1100 晒 20             sun time, 20 min (also s 20, sun 20, 晒太阳 20)
-       1000-1015 抬头         the minutes from a time range
-       2200-0130 睡           a sleep from 22:00 to 01:30 the next day (also sleep, zz)
-       0900 体重 5.2 头围 39.3 a growth entry: 5.2kg · 5200g · 10.4斤, 身长/len 59.7, 头围/head 39.3
-       0900 # 打疫苗          a note on its own
+       130 70 enfamil         01:30, a 70 ml formula feed of Enfamil
+       130 90-20              a bottle of 90 made, 20 left: 70 drunk (also 90剩20, 冲90剩20)
+       345 w                  03:45, a wet diaper (d dirty, wd both; also 尿, 屎, 尿屎)
+       400 wd+                wet + dirty, bottom washed (also wd wash, wd 洗, wd 洗屁股)
+       1:30pm 80 # slow       13:30, 80 ml of the last formula, note "slow" (also 下午1:30)
+       1000 t 15              tummy time, 15 min (also tummy 15, 抬头 15, 抬头15分钟)
+       1100 s 20              sun time, 20 min (also sun 20, 晒 20, 晒太阳 20)
+       1000-1015 t            the minutes from a time range
+       2200-130 z             a sleep from 22:00 to 01:30 the next day (also sleep, nap, 睡)
+       900 wt 5.2 l 59.7 h 39.3  growth: 5.2kg · 5200g · 10.4斤; len/身长, hc/head/头围
+       900 # shots            a note on its own
 
    Pure functions, no DOM, no storage, and nothing from Core beyond what the caller passes in
    (opts.isoLocal), so the file runs standalone under Node for tests/test_bulk.py. Nothing here
@@ -53,8 +55,9 @@ const Bulk = (() => {
     "屎": "dirty", "便": "dirty", "大便": "dirty", "便便": "dirty",
     wd: "both", dw: "both", both: "both", "尿屎": "both", "屎尿": "both", "都有": "both",
   };
-  // "w 洗", "wd+洗屁股", "d washed": the diaper word, then that the bottom was washed.
-  const WASHED_RE = /^(.*?)\s*\+?\s*(洗屁股|洗|washed|wash)$/i;
+  // "w+", "wd wash", "d 洗屁股": the diaper word, then that the bottom was washed. A bare "+"
+  // is the quick one: two keys, no Chinese input method.
+  const WASHED_RE = /^(.*?)\s*(\+|\+?\s*(?:洗屁股|洗|washed|wash))$/i;
   // Tummy time and sun time share the `tummy` type (activity null/"tummy" or "sun").
   const ACTIVITIES = {
     t: "tummy", tummy: "tummy", "抬头": "tummy", "趴": "tummy", "趴趴": "tummy",
@@ -67,8 +70,8 @@ const Bulk = (() => {
   const GROWTH_ITEMS = [
     ["weight", /^(?:体重|weight|wt)\s*(\d+(?:\.\d+)?)\s*(kg|公斤|千克|g|克|斤)?/i],
     ["weight", /^(\d+(?:\.\d+)?)\s*(kg|公斤|千克|g|克|斤)(?![a-z])/i],
-    ["length", /^(?:身长|身高|length|len)\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米)?/i],
-    ["head", /^(?:头围|head|hc)\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米)?/i],
+    ["length", /^(?:身长|身高|length|len|l)\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米)?/i],
+    ["head", /^(?:头围|head|hc|h)\s*(\d+(?:\.\d+)?)\s*(?:cm|厘米)?/i],
     ["length", /^(\d+(?:\.\d+)?)\s*(?:cm|厘米)(?![a-z])/i],
   ];
   // Plausible from birth to seven (the growth standard's range); outside is a typo, said so.
@@ -163,7 +166,7 @@ const Bulk = (() => {
     return typed.replace(/(^|\s)(\S)/g, (m0, sp, ch) => sp + ch.toUpperCase());
   }
 
-  // "体重 5.2 头围 39.3" → {data} or {error}, or null when the text is not growth at all.
+  // "wt 5.2 h 39.3" / "体重 5.2 头围 39.3" → {data} or {error}, or null when it is not growth.
   function parseGrowth(text) {
     const data = { weight_g: null, length_cm: null, head_cm: null };
     let rest = text.trim();

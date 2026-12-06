@@ -627,9 +627,12 @@ function renderDaySheet() {
       breast = `${br.approx ? "~" : ""}${Math.round(s / 60)} min`;
       if (br.left_s != null || br.right_s != null) breast += ` (L ${Math.round((br.left_s || 0) / 60)} / R ${Math.round((br.right_s || 0) / 60)})`;
     }
-    const bottles = (ev.data.bottles || []).map((b) => `${amount(b.ml)} ${b.kind === "formula" ? (b.formula || "formula") : "breast milk"}`).join(" + ");
+    // The amount and the name as separate text nodes, as with made/left below.
+    const bottles = (ev.data.bottles || []).flatMap((b, i) => [i ? " + " : null, amount(b.ml), " ",
+      b.kind === "formula" ? (b.formula || "formula") : "breast milk"]);
+    // Made and left as separate text nodes, so Chinese mode translates each amount (I18n).
     const made = ev.data.made_ml != null || ev.data.leftover_ml != null
-      ? `${ev.data.made_ml != null ? madeAmount(ev.data.made_ml) : "—"} / ${ev.data.leftover_ml != null ? amount(ev.data.leftover_ml) : "—"}` : "";
+      ? [ev.data.made_ml != null ? madeAmount(ev.data.made_ml) : "—", " / ", ev.data.leftover_ml != null ? amount(ev.data.leftover_ml) : "—"] : "";
     // A bottle feed's end is its start (the editor has no End for feeds), so only a real span shows.
     const span = ev.end && ms(ev.end) - ms(ev.time) >= MIN ? `–${Core.fmtTime(ev.end)}` : "";
     return el("tr", { class: run ? "running-row" : "" },
@@ -1653,7 +1656,7 @@ const bulk = { parsed: null, entries: [], timer: null, saving: false };
 
 function bulkPanel() {
   const text = el("textarea", { id: "bulk-text", class: "bulk-text", rows: "12", spellcheck: "false",
-    placeholder: "11/02\n0130 70\n0315 w 洗\n0540 90-20 enfamil # spat up a little\n0800 wd\n1000 抬头 15\n1300-1500 睡\n1600 体重 5.2\n11/03\n0100 80",
+    placeholder: "11/02\n130 70\n315 w+\n540 90-20 enfamil # spat up a little\n800 wd\n1000 t 15\n1300-1500 z\n1600 wt 5.2\n11/03\n100 80",
     "aria-label": "Bulk entry",
     oninput: (x) => { bulkMirror(x.target.value); bulkGrow(x.target); bulkSchedule(); },
     onkeydown: (x) => { if (x.key === "Enter" && (x.ctrlKey || x.metaKey)) { x.preventDefault(); bulkSave(); } } });
@@ -1663,20 +1666,23 @@ function bulkPanel() {
   const panel = el("div", { class: "bulk" },
     el("div", { class: "h2" }, "Bulk entry · 批量录入",
       el("span", { class: "sub" }, "one line per entry · 一行一条 · the preview updates as you type")),
+    // English first: every form has a short English spelling, quicker than switching to a
+    // Chinese input method (owner, 6 Dec 2026); the Chinese words still work and come last. The
+    // descriptions are i18n strings (bulk.legend*), so in Chinese mode only they change.
     el("div", { class: "bulk-legend" },
-      el("span", {}, code("11/02"), " a day header · 日期"),
-      el("span", {}, code("0130 70"), " time then ml = feed · 时间 + 毫升 = 喝奶"),
-      el("span", {}, code("0130 90-20"), " made − left · 冲90剩20"),
-      el("span", {}, code("w"), " / ", code("尿"), " wet"),
-      el("span", {}, code("d"), " / ", code("屎"), " dirty"),
-      el("span", {}, code("wd"), " / ", code("尿屎"), " both"),
-      el("span", {}, code("w 洗"), " bottom washed · 洗屁股"),
-      el("span", {}, code("抬头 15"), " / ", code("t 15"), " tummy time, min"),
-      el("span", {}, code("晒 20"), " / ", code("s 20"), " sun time, min"),
-      el("span", {}, code("2200-0130 睡"), " sleep · 睡觉"),
-      el("span", {}, code("体重 5.2 身长 59.7 头围 39.3"), " growth · 5.2kg · 10.4斤"),
-      el("span", {}, code("# note"), " 备注 · ", code("0900 # 打疫苗"), " a note on its own"),
-      el("span", { class: "muted" }, "a formula name may follow the ml: ", code("70 enfamil"))),
+      el("span", {}, code("11/02"), " a day header"),
+      el("span", {}, code("130 70"), " time, then ml: a feed"),
+      el("span", {}, code("130 90-20"), " made − left: 70 drunk"),
+      el("span", {}, code("w"), " · ", code("d"), " · ", code("wd"), " wet · dirty · both"),
+      el("span", {}, code("w+"), " · ", code("wd+"), " bottom washed too"),
+      el("span", {}, code("t 15"), " tummy time, minutes"),
+      el("span", {}, code("s 20"), " sun time, minutes"),
+      el("span", {}, code("2200-130 z"), " a sleep, start-end"),
+      el("span", {}, code("wt 5.2 l 59.7 h 39.3"), " weight kg, length, head"),
+      el("span", {}, code("900 # shots"), " a note on its own; # adds a note to any line"),
+      el("span", { class: "muted" }, "a formula name may follow the ml: ", code("70 enfamil")),
+      el("span", { class: "muted" }, "Chinese works too: ",
+        code("尿 屎 尿屎 洗 抬头 晒 睡 体重 身长 头围 斤 下午1:30"))),
     el("div", { class: "bulk-grid" },
       el("div", { class: "bulk-left" }, text),
       el("div", { class: "bulk-right" },
@@ -1766,9 +1772,10 @@ function bulkRender() {
 }
 
 // The day sheet's own words (Core.describe) for every kind but a feed, whose formula and
-// made/leftover the shorthand's describe names.
+// made/leftover the shorthand's describe names. The feed's pieces are separate text nodes so
+// Chinese mode translates each and leaves the formula's name as it is (I18n).
 function bulkDescribe(r) {
-  if (r.type === "feed") return Bulk.describe(r, unit());
+  if (r.type === "feed") return Bulk.describe(r, unit()).split(" · ").flatMap((p, i) => (i ? [" · ", p] : [p]));
   try { return Core.describe({ type: r.type, time: r.time, end: r.end, data: Core.validate(r.type, r.data) }, unit()); }
   catch { return Bulk.describe(r, unit()); }
 }

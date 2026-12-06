@@ -136,23 +136,26 @@ label. The **Settings** tab carries a small number while anything is under Needs
 - **Bulk entry · 批量录入** (the panel under Catch up) is for a whole backlog — weeks of slips,
   twenty lines a day. Type one entry per line in shorthand and watch the preview on the right
   fill in; **Save all** (or Ctrl+Enter) writes them in one go, skipping any line that duplicates
-  an entry already on file (same kind, same minute). The shorthand:
+  an entry already on file (same kind, same minute). Everything has a short English
+  form — the quickest to type, with no Chinese input method — and the Chinese words in brackets
+  work as well. The shorthand:
 
   ```
   11/02              a date line (also 11-02, 2026-11-02, 11月2日, or just 2日)
-  0130 70            01:30, a 70 ml feed — the formula is the last one used
-  0245 w             wet            (also "wet", 尿)
-  0410 d             dirty          (also "dirty", "p", 屎, 便)
-  0505 wd            wet + dirty    (also "both", 尿屎)
-  0630 80 enfamil    a feed with the formula named; it then carries to the lines below
-  0700 90-20         a bottle of 90 made, 20 left: 70 drunk (also 90剩20, 冲90剩20)
-  0800 70 # spat up  anything after # is the note
-  0815 wd 洗         a diaper with the bottom washed (also "wash", 洗屁股)
-  1000 抬头 15       tummy time, 15 min (also t 15, tummy 15); 1000-1015 抬头 gives the minutes
-  1100 晒 20         sun time, 20 min (also s 20, sun 20, 晒太阳 20)
-  2200-0130 睡       a sleep, ending the next day here (also sleep, zz, 睡觉)
-  0900 体重 5.2 身长 59.7 头围 39.3   growth, any of the three (5.2kg, 5200g, 10.4斤, 59.7cm)
-  0930 # 打疫苗      a time and only a note is a note of its own
+  130 70             01:30, a 70 ml feed — the formula is the last one used
+  245 w              wet            (also "wet", 尿)
+  410 d              dirty          (also "dirty", "p", 屎, 便)
+  505 wd             wet + dirty    (also "both", 尿屎)
+  630 80 enfamil     a feed with the formula named; it then carries to the lines below
+  700 90-20          a bottle of 90 made, 20 left: 70 drunk (also 90剩20, 冲90剩20)
+  800 70 # spat up   anything after # is the note
+  815 wd+            a diaper with the bottom washed (also wd wash, wd 洗, wd 洗屁股)
+  1000 t 15          tummy time, 15 min (also tummy 15, 抬头 15); 1000-1015 t gives the minutes
+  1100 s 20          sun time, 20 min (also sun 20, 晒 20, 晒太阳 20)
+  2200-130 z         a sleep, ending the next day here (also sleep, nap, 睡)
+  900 wt 5.2 l 59.7 h 39.3   growth, any of the three (also 5.2kg, 5200g, 59.7cm, hc,
+                             体重, 10.4斤, 身长, 头围)
+  930 # shots        a time and only a note is a note of its own
   ```
 
   Times take 130, 0130, 1:30, 13:30, "1:30 pm", 凌晨1:30, 下午1:30. A line it cannot read turns
