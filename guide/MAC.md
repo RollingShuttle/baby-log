@@ -146,7 +146,9 @@ Added since: Undo on one-tap diapers, and a **Bottom washed · 洗屁股** butto
 toggle in the diaper sheet, which now also has the PC's stool details for a dirty diaper: colour,
 texture, amount, rash, blowout); weight, length and head entries; **Tummy time · 抬头** and
 **Sun time · 晒太阳** in the *…* menu (minutes, with 5–30 chips; a switch at the top of the sheet
-moves an entry between the two) and their minutes-per-day chart on Trends, stacked; the previous feed and
+moves an entry between the two) and their minutes-per-day chart on Trends, stacked; **Spit-up ·
+溢奶** in the *…* menu (an estimated ml, 5–30 chips, may be left empty; never part of a feed) and
+its ml-per-day chart on Trends; the previous feed and
 typed amounts in the feed sheet, with **Made** and **leftover** (both typed fills the amount
 drunk; a new amount moves the leftover; Made can be typed in **oz** for a formula machine, with
 the ml/oz switch on its row or in Settings, while leftover and the amount drunk stay ml); a tab

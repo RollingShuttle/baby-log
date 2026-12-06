@@ -804,8 +804,21 @@ class TestEvents(ChildCase):
         self.assertIn("<td>Sun time</td><td>Sun time 20 min</td>", sheet)
         self.assertNotIn("Tummy time", sheet)
         rows = self.c.get(f"/print/range?from={D1}&to={D1}").data.decode("utf-8")
-        self.assertIn(">sun_min</th></tr>", rows)
-        self.assertIn("<td class=\"num\">0</td><td class=\"num\">20</td></tr>", rows, "tummy 0, sun 20")
+        self.assertIn(">sun_min</th><th class=\"num\">spitups</th>", rows)
+        self.assertIn("<td class=\"num\">0</td><td class=\"num\">20</td><td class=\"num\">0</td>", rows,
+                      "tummy 0, sun 20, no spit-up")
+
+    def test_a_spitup_is_an_entry_of_its_own(self):
+        # Spit-up (溢奶, 6 Dec 2026): the estimated ml, apart from the feeds.
+        ev = self.event(type="spitup", time=T3, data={"ml": 10}, note="after burping")
+        self.assertEqual((ev["type"], ev["data"]), ("spitup", {"ml": 10}))
+        self.assertEqual(self.event(type="spitup", time=T2, data={})["data"], {"ml": None})
+        self.assertEqual(self.post_event(type="spitup", data={"ml": -3}).status_code, 400)
+        self.assertEqual(self.post_event(type="spitup", data={"ml": 5, "bottles": []}).status_code, 400)
+        sheet = self.c.get(f"/print/day/{D1}").data.decode("utf-8")
+        self.assertIn("<td>Spit-up</td><td>Spit-up ~10 ml</td>", sheet)
+        rows = self.c.get(f"/print/range?from={D1}&to={D1}").data.decode("utf-8")
+        self.assertIn("<td class=\"num\">2</td><td class=\"num\">10</td></tr>", rows, "two spit-ups, 10 ml")
 
     def test_bad_ranges_are_400(self):
         self.assertEqual(self.c.get("/api/events").status_code, 400)

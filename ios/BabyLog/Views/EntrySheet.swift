@@ -5,7 +5,7 @@ import SwiftUI
 /// would never commit.
 struct EntryDraft: Identifiable {
     let id = UUID()
-    var kind: String            // feed | diaper | note | growth | tummy | (any other type: time and note only)
+    var kind: String            // feed | diaper | note | growth | tummy | spitup | (any other type: time and note only)
     var editing: Record?
     var time: Date
     var ml: Int
@@ -25,6 +25,7 @@ struct EntryDraft: Identifiable {
     var headText: String        // cm
     var minutesText: String     // tummy time
     var activity: String        // a tummy entry's: "tummy" (抬头) or "sun" (晒太阳)
+    var spitText: String        // a spit-up's estimated ml, optional
     var note: String
 
     init(kind: String, ml: Int = 0, formula: String = "", activity: String = "tummy") {
@@ -48,6 +49,7 @@ struct EntryDraft: Identifiable {
         headText = ""
         minutesText = ""
         self.activity = activity
+        spitText = ""
         note = ""
     }
     init(editing rec: Record) {
@@ -73,6 +75,7 @@ struct EntryDraft: Identifiable {
         headText = rec.number("head_cm").map { EntryDraft.trim($0) } ?? ""
         minutesText = rec.type == "tummy" ? (rec.number("minutes").map { EntryDraft.minutesString($0) } ?? "") : ""
         activity = rec.isSun ? "sun" : "tummy"      // null, as every older entry has: tummy time
+        spitText = rec.type == "spitup" ? (rec.number("ml").map { EntryDraft.minutesString($0) } ?? "") : ""
         note = rec.note
     }
     static func trim(_ x: Double) -> String {
@@ -125,6 +128,12 @@ struct EntryDraft: Identifiable {
         guard let m = Double(text), m.isFinite, m >= 0, m < 100_000 else { return nil }
         return m
     }
+    /// The spit-up's ml to one decimal (a PC entry's 7.5 survives); empty or 0 is no guess.
+    var spitMl: Double? {
+        let text = spitText.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard let m = Double(text), m.isFinite, m > 0, m < 100_000 else { return nil }
+        return (m * 10).rounded() / 10
+    }
 }
 
 struct EntrySheet: View {
@@ -136,7 +145,7 @@ struct EntrySheet: View {
     @FocusState private var focus: Field?
 
     private enum Field: Hashable {
-        case ml, made, left, weight, length, head, minutes
+        case ml, made, left, weight, length, head, minutes, spit
     }
 
     init(draft: EntryDraft) {
@@ -154,6 +163,7 @@ struct EntrySheet: View {
                 if d.kind == "diaper" { diaperSection }
                 if d.kind == "growth" { growthSection }
                 if d.kind == "tummy" { tummySection }
+                if d.kind == "spitup" { spitupSection }
                 Section(S("editor.note")) {
                     TextField(S("editor.note"), text: $d.note, axis: .vertical)
                 }
@@ -390,6 +400,18 @@ struct EntrySheet: View {
                 .focused($focus, equals: .minutes)
         }
     }
+    @ViewBuilder private var spitupSection: some View {
+        // A guess is all anyone has; the entry saves without one.
+        Section(header: Text(S("spitup.amountMl")), footer: Text(S("spitup.hint"))) {
+            Chips(items: ["5", "10", "15", "20", "30"], selected: d.spitText) { picked in
+                d.spitText = picked
+                focus = nil
+            }
+            TextField(S("spitup.amountMl"), text: $d.spitText)
+                .keyboardType(.decimalPad)
+                .focused($focus, equals: .spit)
+        }
+    }
     private var diaperKind: Binding<Int> {
         Binding(get: { d.wet && d.dirty ? 2 : (d.dirty ? 1 : 0) },
                 set: { v in
@@ -420,6 +442,8 @@ struct EntrySheet: View {
                             time: d.time, note: d.note, editing: d.editing)
         case "tummy":
             model.logTummy(activity: d.activity, minutes: d.minutes, time: d.time, note: d.note, editing: d.editing)
+        case "spitup":
+            model.logSpitup(ml: d.spitMl, time: d.time, note: d.note, editing: d.editing)
         default:
             if let rec = d.editing { model.saveOther(time: d.time, note: d.note, editing: rec) }
         }

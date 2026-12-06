@@ -14,7 +14,7 @@ const Core = (() => {
   const pad = (n, w = 2) => String(n).padStart(w, "0");
   const OZ_ML = 29.5735;
   const MIN = 60000, HOUR = 3600000, DAY = 86400000;
-  const TYPES = ["feed", "diaper", "sleep", "pump", "growth", "health", "note", "tummy"];
+  const TYPES = ["feed", "diaper", "sleep", "pump", "growth", "health", "note", "tummy", "spitup"];
   const ENUMS = {
     bottle_kind: ["formula", "breast_milk"],
     side: ["left", "right"],
@@ -41,6 +41,7 @@ const Core = (() => {
     health: { temp_c: null, medicine: null, dose: null, symptom: null },
     note: { milestone: false },
     tummy: { minutes: null, activity: null },
+    spitup: { ml: null },
   };
   // What each key may hold. "num" is null or a finite number >= 0; the three compound kinds
   // (breast, bottles, the timers) have their own checks below.
@@ -54,6 +55,7 @@ const Core = (() => {
     health: { temp_c: "num", medicine: "str", dose: "str", symptom: "str" },
     note: { milestone: "bool" },
     tummy: { minutes: "num", activity: "enum:activity" },
+    spitup: { ml: "num" },
   };
   const BREAST = { left_s: "num", right_s: "num", total_s: "num", last_side: "enum:side", approx: "bool" };
 
@@ -536,6 +538,9 @@ const Core = (() => {
         const name = data.activity === "sun" ? "Sun time" : "Tummy time";
         return data.minutes != null ? `${name} ${data.minutes} min` : name;
       }
+      case "spitup":
+        // Spit-up (溢奶): its own entry, never part of a feed; the amount is always a guess.
+        return data.ml != null ? `Spit-up ~${fmtAmount(data.ml, unit)}` : "Spit-up";
       default:
         return String((ev && ev.type) || "Entry");
     }

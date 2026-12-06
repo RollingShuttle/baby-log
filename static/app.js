@@ -7,7 +7,8 @@
 
 const MIN = 60000;
 const POLL_MS = 30000;
-const TYPE_LABEL = { feed: "Feed", diaper: "Diaper", sleep: "Sleep", pump: "Pump", growth: "Growth", health: "Health", note: "Note", tummy: "Tummy time" };
+const TYPE_LABEL = { feed: "Feed", diaper: "Diaper", sleep: "Sleep", pump: "Pump", growth: "Growth", health: "Health", note: "Note", tummy: "Tummy time",
+  spitup: "Spit-up" };
 // An entry's name. A tummy entry is tummy time or sun time by data.activity — null, every entry
 // from before sun time, is tummy time — and "Sun time" is an exact string of strings.json.
 const isSun = (ev) => ev.type === "tummy" && !!ev.data && ev.data.activity === "sun";
@@ -594,6 +595,7 @@ function renderLogbar() {
     moreOpen ? el("span", { class: "more-menu" },
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "tummy", data: { activity: "tummy" } }); } }, "Tummy time"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "tummy", data: { activity: "sun" } }); } }, "Sun time"),
+      el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "spitup" }); } }, "Spit-up"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "health" }); } }, "Health"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "note" }); } }, "Note"))
       : el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = "1"; renderLogbar(); } }, "More ▾"),
@@ -1027,7 +1029,8 @@ function renderEditor() {
 
   // -- the type's own controls
   const section = { feed: feedSection, diaper: diaperSection, sleep: sleepSection, pump: pumpSection,
-    growth: growthSection, health: healthSection, note: noteSection, tummy: tummySection }[d.type];
+    growth: growthSection, health: healthSection, note: noteSection, tummy: tummySection,
+    spitup: spitupSection }[d.type];
   kids.push(el("div", { class: "ed-section" }, ...section(d, e)));
 
   // -- note, type, child
@@ -1362,6 +1365,22 @@ function tummySection(d) {
         onclick: () => { d.data.minutes = n; renderEditor(); } }, minText(n)))))];
 }
 
+// Spit-up (溢奶, 6 Dec 2026): an entry of its own, never part of a feed. What matters is the
+// estimated amount — typed, or a chip — and it may stay empty: that it happened still counts.
+const SPIT_CHIPS = { ml: [5, 10, 15, 20, 30], oz: [0.25, 0.5, 0.75, 1] };
+function spitupSection(d) {
+  const u = unit() === "oz" ? "oz" : "ml";
+  return [el("div", { class: "form" },
+    el("div", { class: "field" }, el("span", {}, `Estimated amount (${unit()})`),
+      amountControl(() => d.data.ml, (v) => { d.data.ml = v; })),
+    el("span", { class: "chips" }, ...SPIT_CHIPS[u].map((n) => {
+      const mlv = u === "oz" ? Core.fromUnit(n, "oz") : n;
+      return el("button", { class: `chip${d.data.ml === mlv ? " active" : ""}`, type: "button",
+        onclick: () => { d.data.ml = mlv; renderEditor(); } }, amount(mlv));
+    }))),
+  el("div", { class: "muted small" }, "A guess is enough: a teaspoon is about 5 ml, a tablespoon about 15 ml.")];
+}
+
 // The in-page refusals (§6.2): born..now+10 min, End after Start, made over leftover.
 function validateDraft(d) {
   const t = ms(d.time);
@@ -1512,6 +1531,12 @@ function renderCatchup() {
                 el("input", { type: "number", id, min: "0", step, placeholder: label, "aria-label": label,
                   onkeydown: (x) => { if (x.key === "Enter") { x.preventDefault(); catchupGrowth(); } } })),
               el("button", { class: "chip", type: "button", onclick: catchupGrowth }, "Add"))),
+          el("div", { class: "cu-group cu-spit" },
+            el("span", { class: "cu-group-h" }, "Spit-up"),
+            el("span", { class: "cu-other" },
+              el("input", { type: "number", id: "cu-spit", min: "0", step: "any", placeholder: unit(), "aria-label": "Spit-up amount",
+                onkeydown: (x) => { if (x.key === "Enter") { x.preventDefault(); catchupSpitup(); } } }),
+              el("button", { class: "chip", type: "button", onclick: catchupSpitup }, "Add"))),
           el("div", { class: "cu-group cu-note" },
             el("span", { class: "cu-group-h" }, "Note"),
             el("span", { class: "cu-other" },
@@ -1636,6 +1661,17 @@ function catchupGrowth() {
     });
 }
 
+// A spit-up from the slip, in the page's unit; no amount is fine (that it happened is the entry).
+function catchupSpitup() {
+  const box = document.getElementById("cu-spit");
+  const raw = box ? box.value : "";
+  const ml = raw === "" ? null : Core.fromUnit(raw, unit());
+  if (ml != null && !(ml > 0)) { catchupMsg("A spit-up amount must be more than 0", "err"); return Promise.resolve(false); }
+  const data = { ml };
+  return catchupWrite(() => ({ type: "spitup", end: null, data }), Core.describe({ type: "spitup", data }, unit()))
+    .then((ok) => { if (ok && box) box.value = ""; return ok; });
+}
+
 function catchupNote() {
   const box = document.getElementById("cu-note");
   const text = box ? box.value.trim() : "";
@@ -1679,10 +1715,11 @@ function bulkPanel() {
       el("span", {}, code("s 20"), " sun time, minutes"),
       el("span", {}, code("2200-130 z"), " a sleep, start-end"),
       el("span", {}, code("wt 5.2 l 59.7 h 39.3"), " weight kg, length, head"),
+      el("span", {}, code("1015 sp 10"), " a spit-up, estimated ml"),
       el("span", {}, code("900 # shots"), " a note on its own; # adds a note to any line"),
       el("span", { class: "muted" }, "a formula name may follow the ml: ", code("70 enfamil")),
       el("span", { class: "muted" }, "Chinese works too: ",
-        code("尿 屎 尿屎 洗 抬头 晒 睡 体重 身长 头围 斤 下午1:30"))),
+        code("尿 屎 尿屎 洗 抬头 晒 睡 溢奶 体重 身长 头围 斤 下午1:30"))),
     el("div", { class: "bulk-grid" },
       el("div", { class: "bulk-left" }, text),
       el("div", { class: "bulk-right" },
@@ -1743,6 +1780,7 @@ function bulkRender() {
   if (c.sun) extra.push(`${c.sun} sun`);
   if (c.sleep) extra.push(plural(c.sleep, "sleep", "sleeps"));
   if (c.growth) extra.push(`${c.growth} growth`);
+  if (c.spitups) extra.push(plural(c.spitups, "spit-up", "spit-ups"));
   if (c.notes) extra.push(plural(c.notes, "note", "notes"));
   counts.textContent = bulk.entries.length || c.errors
     ? [plural(c.feeds || 0, "feed", "feeds"), `${c.wet || 0} wet`, `${c.dirty || 0} dirty`, `${c.both || 0} both`]
@@ -1833,6 +1871,7 @@ function renderTrends() {
   for (let i = 13; i >= 0; i--) days.push(shiftDay(today, -i));
   const tummy = days.map((d) => tummyMinutes(d, false));
   const sun = days.map((d) => tummyMinutes(d, true));
+  const spit = days.map(spitupOf);
   const minCell = (v) => el("td", { class: "t-num" }, v ? String(Math.round(v * 10) / 10) : "—");
   const num = (v, target) => el("td", { class: `t-num${target && v < target ? " under" : ""}` }, String(v));
   const rows = days.map((day, i) => {
@@ -1845,7 +1884,9 @@ function renderTrends() {
       num(t.wet, tg.wet_per_day), num(t.dirty, tg.dirty_per_day),
       el("td", { class: "t-num" }, String(t.sleeps)), el("td", { class: "t-num" }, t.sleep_s ? Core.sinceText(t.sleep_s * 1000) : "—"),
       el("td", { class: "t-num" }, String(t.pumps)), el("td", { class: "t-num" }, t.pump_ml ? amount(t.pump_ml) : "—"),
-      minCell(tummy[i]), minCell(sun[i]));
+      minCell(tummy[i]), minCell(sun[i]),
+      el("td", { class: "t-num" }, spit[i].n ? String(spit[i].n) : "—"),
+      el("td", { class: "t-num" }, spit[i].ml ? amount(spit[i].ml) : "—"));
   });
   const target = (v) => el("td", { class: "t-num" }, v ? `target ${v}` : "");
   view.replaceChildren(
@@ -1863,11 +1904,14 @@ function renderTrends() {
         el("span", {}, el("i", { style: "background:var(--diaper)" }), "Tummy time"),
         el("span", {}, el("i", { style: "background:var(--sun)" }), "Sun time"))),
     el("section", { class: "card" },
+      el("div", { class: "h2" }, "Spit-up per day", el("span", { class: "sub" }, "Last 14 days · estimated amounts")),
+      spitChart(days, spit)),
+    el("section", { class: "card" },
       el("div", { class: "h2" }, "Last 14 days", el("span", { class: "sub" }, "a row opens that day")),
       el("div", { class: "t-scroll" }, el("table", { class: "t-table" },
-        el("thead", {}, el("tr", {}, ...["Day", "Feeds", "Bottle", "Breast min", "Wet", "Dirty", "Sleeps", "Sleep", "Pumps", "Pumped", "Tummy min", "Sun min"].map((h) => el("th", {}, h))),
+        el("thead", {}, el("tr", {}, ...["Day", "Feeds", "Bottle", "Breast min", "Wet", "Dirty", "Sleeps", "Sleep", "Pumps", "Pumped", "Tummy min", "Sun min", "Spit-ups", "Spit-up"].map((h) => el("th", {}, h))),
           (tg.feeds_per_day || tg.wet_per_day || tg.dirty_per_day) ? el("tr", { class: "target-row" },
-            el("td", {}, ""), target(tg.feeds_per_day), el("td"), el("td"), target(tg.wet_per_day), target(tg.dirty_per_day), el("td"), el("td"), el("td"), el("td"), el("td"), el("td")) : null),
+            el("td", {}, ""), target(tg.feeds_per_day), el("td"), el("td"), target(tg.wet_per_day), target(tg.dirty_per_day), el("td"), el("td"), el("td"), el("td"), el("td"), el("td"), el("td"), el("td")) : null),
         el("tbody", {}, ...rows)))),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "24-hour rhythm",
@@ -1975,6 +2019,46 @@ function tummyChart(days, tummy, sun) {
     kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
   });
   return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Tummy time & sun per day" }, ...kids);
+}
+
+// -- spit-up per day: the day's estimates added up, as bars; how many rides in the tooltip ----
+
+/** The day's spit-ups: how many, and their estimated ml added up (an empty one counts 0). Apart
+    from the feeds: the bottle totals stay what was drunk. rollup.spitup_totals is the same sum. */
+function spitupOf(day) {
+  const ups = Core.onDay(state.events, day).filter((e) => e.type === "spitup");
+  return { n: ups.length, ml: ups.reduce((a, e) => a + ((e.data && e.data.ml) || 0), 0) };
+}
+
+function spitChart(days, spit) {
+  const W = 800, L = 56, R = 12, T = 22, PH = 120, B = 24;
+  const PW = W - L - R, H = T + PH + B;
+  const today = todayStr();
+  const vals = spit.map((s) => s.ml);
+  // Spit-ups are a few ml, not a day's milk: an axis in 10s and 20s, not axisSteps' hundreds.
+  let top = 10, step = 10;
+  for (const s of [10, 20, 25, 50, 100, 200, 500]) {
+    if (Math.max(1, ...vals) <= s * 4) { step = s; top = Math.max(s, Math.ceil(Math.max(1, ...vals) / s) * s); break; }
+  }
+  const y = (ml) => T + PH - (ml / top) * PH;
+  const slot = PW / days.length, bw = slot * 0.62;
+  const kids = [];
+  for (let v = 0; v <= top; v += step) {
+    kids.push(svg("line", { class: "rh-grid", x1: L, y1: y(v), x2: W - R, y2: y(v) }));
+    kids.push(svg("text", { class: "rh-hour", x: L - 6, y: y(v) + 4, "text-anchor": "end" }, document.createTextNode(amount(v))));
+  }
+  days.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2, v = vals[i], n = spit[i].n;
+    // The tooltip as separate texts, so "2 spit-ups" and "15 ml" translate each whole (i18n.js).
+    kids.push(svg("rect", { class: `ch-bar spit${d === today ? " today" : ""}`, x, y: y(v), width: bw, height: Math.max(0, T + PH - y(v)), rx: 2 },
+      svg("title", {}, document.createTextNode(`${Core.fmtDay(d)} · `),
+        document.createTextNode(`${n} ${n === 1 ? "spit-up" : "spit-ups"}`), document.createTextNode(" · "), document.createTextNode(amount(v)))));
+    // A day with spit-ups and no amount guessed still shows: its count sits on the baseline.
+    const label = v ? amount(v) : (n ? `${n}×` : "");
+    if (label) kids.push(svg("text", { class: "ch-val", x: x + bw / 2, y: y(v) - 4, "text-anchor": "middle" }, document.createTextNode(label)));
+    kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
+  });
+  return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Spit-up per day" }, ...kids);
 }
 
 /** The cumulative chart and, under it, today against the past days' pace. */

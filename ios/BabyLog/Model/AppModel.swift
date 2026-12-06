@@ -24,6 +24,8 @@ struct DayStat: Identifiable {
     let intake: [IntakePoint] // cumulative ml through the day, (0, 0) first; a past day ends at 24
     let tummyMin: Int         // the day's tummy-time minutes, summed, half up (sun time not counted)
     let sunMin: Int           // the day's sun-time (晒太阳) minutes, summed, half up
+    let spitups: Int          // the day's spit-ups (溢奶), with or without an amount
+    let spitupMl: Int         // their estimated ml, summed, half up; never taken off the feeds
     var id: String { day }
 }
 
@@ -689,6 +691,8 @@ final class AppModel: ObservableObject {
                 let m = max(0, rec.number("minutes") ?? 0)
                 if rec.isSun { sun += m } else { tummy += m }
             }
+            let spits = todays.filter { $0.type == "spitup" }
+            let spitMl = spits.reduce(0.0) { $0 + max(0, $1.number("ml") ?? 0) }
             let parts = day.split(separator: "-")
             let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)" : day
             out.append(DayStat(day: day, label: label, isToday: isToday, feeds: feeds.count, ml: running,
@@ -698,7 +702,9 @@ final class AppModel: ObservableObject {
                                dirtyHours: diapers.filter { $0.dirty }.compactMap { hourOf($0) },
                                intake: intake,
                                tummyMin: Int(min(tummy, 1_000_000).rounded()),
-                               sunMin: Int(min(sun, 1_000_000).rounded())))
+                               sunMin: Int(min(sun, 1_000_000).rounded()),
+                               spitups: spits.count,
+                               spitupMl: Int(min(spitMl, 1_000_000).rounded())))
         }
         return out
     }
@@ -741,6 +747,7 @@ final class AppModel: ObservableObject {
         case "growth": return S("tab.growth")
         case "health": return S("tab.health")
         case "tummy": return S("type.tummy")
+        case "spitup": return S("log.spitup")
         default: return type
         }
     }
@@ -775,6 +782,11 @@ final class AppModel: ObservableObject {
                 return rec.isSun ? S("describe.sun", ["n": n]) : S("describe.tummy", ["n": n])
             }
             return rec.isSun ? S("tummy.sun") : S("type.tummy")
+        case "spitup":
+            if let ml = rec.number("ml") {
+                return S("describe.spitup", ["amount": S("amount.ml", ["n": EntryDraft.minutesString(ml)])])
+            }
+            return S("log.spitup")
         default:
             return typeName(rec.type)
         }
@@ -801,6 +813,7 @@ final class AppModel: ObservableObject {
         case "pump": return "arrow.down.circle"
         case "growth": return "scalemass"
         case "tummy": return rec.isSun ? "sun.max.fill" : "figure.play"
+        case "spitup": return "drop.triangle"
         default: return "cross.case"
         }
     }
@@ -810,6 +823,7 @@ final class AppModel: ObservableObject {
         case "diaper": return rec.dirty ? .brown : .teal
         case "sleep": return .indigo
         case "tummy": return rec.isSun ? .orange : .green
+        case "spitup": return .purple
         default: return .secondary
         }
     }
@@ -850,6 +864,10 @@ final class AppModel: ObservableObject {
         if sun && saved != nil {
             lastMessage = S("toast.saved", ["type": S("tummy.sun"), "time": timeText(time)])
         }
+    }
+    /// A spit-up (溢奶): its own entry, never part of a feed. `ml` is a guess and may be left out.
+    func logSpitup(ml: Double?, time: Date, note: String, editing: Record? = nil) {
+        write(type: "spitup", time: time, data: ["ml": orNull(ml)], note: note, editing: editing)
     }
     /// An edit starts from the entry's own data, so what the PC recorded (colour, rash...) stays.
     @discardableResult
@@ -976,6 +994,8 @@ final class AppModel: ObservableObject {
             return ["weight_g": NSNull(), "length_cm": NSNull(), "head_cm": NSNull()]
         case "tummy":
             return ["minutes": NSNull(), "activity": NSNull()]
+        case "spitup":
+            return ["ml": NSNull()]
         default:
             return [:]
         }

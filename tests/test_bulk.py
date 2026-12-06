@@ -264,10 +264,11 @@ const DOC = [
   "0100 80", "0200 w # small", "9999 w", "0300 wd", "11/01", "0100 70", "0200 p", "0300 xyz",
 ].join("\n");
 t("counts", () => eq(P(DOC).counts, { feeds: 3, wet: 2, dirty: 2, both: 2, tummy: 0, sun: 0, sleep: 0,
-  growth: 0, notes: 0, errors: 2, entries: 9 }));
+  growth: 0, spitups: 0, notes: 0, errors: 2, entries: 9 }));
 t("entries = every kind counted", () => {
-  const c = P(DOC + "\n0100-0300 睡\n1000 抬头 15\n1100 晒 20\n0900 体重 5.2\n0930 # hi").counts;
-  return eq(c.entries, c.feeds + c.wet + c.dirty + c.both + c.tummy + c.sun + c.sleep + c.growth + c.notes);
+  const c = P(DOC + "\n0100-0300 睡\n1000 抬头 15\n1100 晒 20\n0900 体重 5.2\n0930 # hi\n1015 sp 10").counts;
+  if (!c.spitups) return "no spit-up counted";
+  return eq(c.entries, c.feeds + c.wet + c.dirty + c.both + c.tummy + c.sun + c.sleep + c.growth + c.spitups + c.notes);
 });
 t("days are sorted and distinct, from the entries (2日 under 10/30 is October)", () =>
   eq(P(DOC).days, ["2026-10-02", "2026-10-30", "2026-11-01"]));
@@ -463,7 +464,7 @@ t("describe growth", () =>
 t("the legend's English lines", () => eq(
   P("11/02\n130 70\n130 90-20\n315 w\n316 d\n317 wd\n318 w+\n1000 t 15\n1100 s 20\n1:30pm 80 # slow\n"
     + "1300-1500 z\n900 wt 5.2 l 59.7 h 39.3\n930 # shots").counts,
-  { feeds: 3, wet: 2, dirty: 1, both: 1, tummy: 1, sun: 1, sleep: 1, growth: 1, notes: 1, errors: 0, entries: 12 }));
+  { feeds: 3, wet: 2, dirty: 1, both: 1, tummy: 1, sun: 1, sleep: 1, growth: 1, spitups: 0, notes: 1, errors: 0, entries: 12 }));
 t("a sleep across midnight with a three-digit end", () => eq(pick(row("11/01\n2200-130 z", 1), ["type", "time", "end"]),
   { type: "sleep", time: "2026-11-01T22:00:00-06:00", end: "2026-11-02T01:30:00-06:00" }));
 t("the placeholder parses clean", () => {
@@ -474,13 +475,35 @@ t("the placeholder parses clean", () => {
   const bad = r.rows.filter((x) => x.kind === "error").map((x) => x.text + ": " + x.error);
   return bad.length ? bad.join("; ") : eq(r.counts.entries, 8);
 });
+// Spit-up (6 Dec 2026): an entry of its own with the estimated ml.
+for (const [text, want] of [
+  ["sp 10", 10], ["sp10", 10], ["SP 10ml", 10], ["spit 7.5", 7.5], ["spit-up ~15", 15], ["spitup 5 ml", 5],
+  ["溢奶 10", 10], ["溢奶10毫升", 10], ["溢 5", 5], ["吐奶 20", 20], ["吐 约10", 10], ["sp", null], ["溢奶", null],
+]) {
+  t("spit-up " + text, () => eq(pick(row("11/02\n1015 " + text, 1), ["type", "data", "end", "error"]),
+    { type: "spitup", data: { ml: want }, end: null, error: null }));
+}
+t("spit-up: 0 ml is refused", () => eq(row("11/02\n1015 sp 0", 1).error, "a spit-up amount must be more than 0 ml"));
+t("spit-up: a range is refused", () =>
+  eq(row("11/02\n1015-1020 sp 10", 1).error, "a time range is only for sleep, tummy time and sun time"));
+t("spit-up: words after it are refused", () => eq(row("11/02\n1015 sp 10 lots", 1).error, "unreadable entry: sp 10 lots"));
+t("spit-up is not a feed, nor sun time", () =>
+  eq([row("11/02\n1015 s 10", 1).type, row("11/02\n1015 10", 1).type, row("11/02\n1015 sp 10", 1).type],
+    ["tummy", "feed", "spitup"]));
+t("spit-up validates with Core", () => eq(Core.validate("spitup", row("11/02\n1015 sp 10", 1).data), { ml: 10 }));
+t("describe spit-up like Core", () => eq(
+  ["sp 10", "sp"].map((x) => Bulk.describe(row("11/02\n1015 " + x, 1), "ml")),
+  ["sp 10", "sp"].map((x) => { const r = row("11/02\n1015 " + x, 1);
+    return Core.describe({ type: "spitup", time: r.time, end: null, data: Core.validate("spitup", r.data) }, "ml"); })));
+t("spit-ups are counted", () => eq(P("11/02\n1015 sp 10\n1100 溢奶\n1200 70").counts,
+  { feeds: 1, wet: 0, dirty: 0, both: 0, tummy: 0, sun: 0, sleep: 0, growth: 0, spitups: 2, notes: 0, errors: 0, entries: 3 }));
 t("a time and only a note is a note entry", () => eq(pick(row("11/02\n0900 # 打疫苗", 1), ["kind", "type", "data", "note", "error"]),
   { kind: "entry", type: "note", data: {}, note: "打疫苗", error: null }));
 t("a time and an empty note is still nothing", () => eq(row("11/02\n0900 #", 1).error, "nothing after the time"));
 t("a note validates with Core", () => eq(Core.validate("note", row("11/02\n0900 # x", 1).data), { milestone: false }));
 t("counts for the extras", () =>
   eq(P("11/02\n0100-0300 睡\n1000 抬头 15\n1100 晒 20\n0900 体重 5.2\n0930 # hi\n0300 w 洗\n0200 90-20").counts,
-    { feeds: 1, wet: 1, dirty: 0, both: 0, tummy: 1, sun: 1, sleep: 1, growth: 1, notes: 1, errors: 0, entries: 7 }));
+    { feeds: 1, wet: 1, dirty: 0, both: 0, tummy: 1, sun: 1, sleep: 1, growth: 1, spitups: 0, notes: 1, errors: 0, entries: 7 }));
 
 console.log(JSON.stringify(out));
 """

@@ -222,7 +222,7 @@ class TestCorePort(unittest.TestCase):
         self.assertEqual(rows[0], {"date": "2026-09-21", "feeds": 0, "bottle_ml": 0,
                                    "breast_min": 0.0, "wet": 0, "dirty": 0, "sleeps": 0,
                                    "sleep_min": 0.0, "pumps": 0, "pump_ml": 0, "tummy_min": 0.0,
-                                   "sun_min": 0.0})
+                                   "sun_min": 0.0, "spitups": 0, "spitup_ml": 0})
         self.assertEqual((rows[2]["feeds"], rows[2]["bottle_ml"], rows[2]["breast_min"]), (1, 22, 1.5))
         self.assertEqual(rollup.daily_rows(evs, "bad", "2026-09-23"), [])
 
@@ -241,6 +241,25 @@ class TestCorePort(unittest.TestCase):
         self.assertNotIn("tummy", "".join(rollup.totals(evs, D1)), "totals() stays Core.totals' shape")
         self.assertEqual(rollup.describe(evs[0]), "Tummy time 10 min")
         self.assertEqual(rollup.describe(evs[2]), "Tummy time")
+
+    def test_spitups_count_and_add_up_apart_from_the_feeds(self):
+        # Spit-up (溢奶, 6 Dec 2026): an entry of its own; an estimate left empty counts 0 ml but
+        # is still a spit-up, and the bottle total is what was drunk, never less the spit-up.
+        evs = [self.ev(type="spitup", time=T1, data={"ml": 10}, event_id="E-1"),
+               self.ev(type="spitup", time=T2, data={"ml": 7.5}, event_id="E-2"),
+               self.ev(type="spitup", time=T3, data={"ml": None}, event_id="E-3"),
+               self.ev(type="spitup", time="2026-09-24T09:00:00-05:00", data={"ml": 5}, event_id="E-4"),
+               self.ev(time=T1, data={"bottles": [{"kind": "formula", "ml": 90}]}, event_id="E-5")]
+        self.assertEqual(rollup.spitup_totals(evs, D1), (3, 17.5))
+        self.assertEqual(rollup.spitup_totals(evs, "2026-09-22"), (0, 0))
+        rows = {r["date"]: r for r in rollup.daily_rows(evs, D1, "2026-09-24")}
+        self.assertEqual((rows[D1]["spitups"], rows[D1]["spitup_ml"]), (3, 18))
+        self.assertEqual((rows["2026-09-24"]["spitups"], rows["2026-09-24"]["spitup_ml"]), (1, 5))
+        self.assertEqual((rows[D1]["feeds"], rows[D1]["bottle_ml"]), (1, 90), "the feeds are untouched")
+        self.assertNotIn("spit", "".join(rollup.totals(evs, D1)), "totals() stays Core.totals' shape")
+        self.assertEqual(rollup.describe(evs[0]), "Spit-up ~10 ml")
+        self.assertEqual(rollup.describe(evs[0], "oz"), "Spit-up ~0.25 oz")
+        self.assertEqual(rollup.describe(evs[2]), "Spit-up")
 
     def test_sun_time_is_summed_apart_from_tummy_time(self):
         # One type, two activities: null (every entry before sun time) and "tummy" are tummy time.
@@ -283,12 +302,13 @@ class TestStructure(RollupCase):
             "Diapers": "date time logged_by wet dirty color texture size rash blowout washed note event_id",
             "Sleep": "date start end minutes where logged_by note event_id",
             "Tummy": "date time logged_by minutes activity note event_id",
+            "Spit-up": "date time logged_by ml note event_id",
             "Daily": "date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min "
-                     "sun_min",
+                     "sun_min spitups spitup_ml",
         }
         for sheet, cols in expect.items():
             self.assertEqual([c.value for c in wb[sheet][1]], cols.split(), sheet)
-        for sheet in ("Pumping", "Growth", "Tummy", "Health", "Notes"):
+        for sheet in ("Pumping", "Growth", "Tummy", "Spit-up", "Health", "Notes"):
             head = [c.value for c in wb[sheet][1]]
             self.assertEqual(head[:2], ["date", "time"])
             self.assertEqual(head[-2:], ["note", "event_id"])
@@ -529,6 +549,20 @@ class TestDaily(RollupCase):
         self.assertEqual([(r["minutes"], r["activity"]) for r in tummy],
                          [(10, "tummy"), (25, "sun"), (20, "tummy"), (5, "tummy"), (None, "tummy")])
 
+    def test_spitups_have_their_sheet_and_daily_columns(self):
+        self.write(type="spitup", time=T1, data={"ml": 10}, logged_by="Mom", note="after the bottle")
+        self.write(type="spitup", time=T3, data={"ml": None})
+        self.build()
+        wb = self.load()
+        rows = {r["date"]: r for r in _rows(wb["Daily"])}
+        ups = _rows(wb["Spit-up"])
+        sheets = wb.sheetnames
+        wb.close()
+        self.assertEqual((rows[D1]["spitups"], rows[D1]["spitup_ml"]), (2, 10))
+        self.assertEqual([(r["ml"], r["logged_by"], r["note"]) for r in ups],
+                         [(10, "Mom", "after the bottle"), (None, "Dad", None)])
+        self.assertEqual(sheets.index("Spit-up"), sheets.index("Tummy") + 1)
+
     def test_sleep_minutes_land_on_the_start_day(self):
         self.write(type="sleep", time=T4, end="2026-09-24T02:00:00-05:00")
         self.build()
@@ -705,6 +739,12 @@ class TestDaySheet(RollupCase):
         for kind in ("Pump", "Sleep", "Growth", "Health", "Note"):
             self.assertIn(f"<td>{kind}</td>", other)
 
+    def test_a_spitup_is_named_in_the_other_table(self):
+        self.write(type="spitup", time=T2, logged_by="Mom", note="after burping", data={"ml": 15})
+        other = self.html()
+        other = other[other.index("<h2>Other</h2>"):]
+        self.assertIn("<td>Spit-up</td><td>Spit-up ~15 ml</td><td>Mom</td><td>after burping</td>", other)
+
     def test_sun_time_is_named_by_its_activity(self):
         self.write(type="tummy", time=T2, logged_by="Mom", note="by the window",
                    data={"minutes": 20, "activity": "sun"})
@@ -827,7 +867,8 @@ class TestRangeHtml(RollupCase):
         rows = rollup.daily_rows(self.j.events(), D1, D1)
         h = rollup.range_html(YISEN, rows, D1, D1, {"units": "ml"})
         self.assertIn("<th class=\"num\">tummy_min</th><th class=\"num\">sun_min</th>", h)
-        self.assertIn("<td class=\"num\">12</td><td class=\"num\">8</td></tr>", h)
+        self.assertIn("<td class=\"num\">12</td><td class=\"num\">8</td><td class=\"num\">0</td>"
+                      "<td class=\"num\">0</td></tr>", h)
 
     def test_empty_range_says_so(self):
         h = rollup.range_html(YISEN, [], D1, D1, {})

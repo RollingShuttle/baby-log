@@ -374,6 +374,11 @@
       "where": "PC Bulk entry legend, after 2200-130 z",
       "zh-Hans": "睡觉，开始-结束"
     },
+    "bulk.legendSpitup": {
+      "en": "a spit-up, estimated ml",
+      "where": "PC Bulk entry legend, after 1015 sp 10",
+      "zh-Hans": "溢奶，估计的毫升"
+    },
     "bulk.legendSun": {
       "en": "sun time, minutes",
       "where": "PC Bulk entry legend, after s 20",
@@ -714,6 +719,16 @@
       "where": "Now and Day totals, the Catch up 'already has' line",
       "zh-Hans": "{n} 次喂奶"
     },
+    "count.spitups.one": {
+      "en": "{n} spit-up",
+      "where": "a count: PC bulk counts and the spit-up chart's tooltip",
+      "zh-Hans": "{n} 次溢奶"
+    },
+    "count.spitups.other": {
+      "en": "{n} spit-ups",
+      "where": "a count: PC bulk counts and the spit-up chart's tooltip",
+      "zh-Hans": "{n} 次溢奶"
+    },
     "day.asleep": {
       "en": "{duration} asleep",
       "where": "Day strip: the day's sleep total",
@@ -938,6 +953,11 @@
       "en": "Sleeping {duration}",
       "where": "Core.describe of a running sleep",
       "zh-Hans": "已睡 {duration}"
+    },
+    "describe.spitup": {
+      "en": "Spit-up ~{amount}",
+      "where": "an entry's summary: the estimated amount",
+      "zh-Hans": "溢奶 约 {amount}"
     },
     "describe.sun": {
       "en": "Sun time {n} min",
@@ -1713,6 +1733,11 @@
       "en": "Sleeping…",
       "where": "the Sleep button while a sleep timer runs",
       "zh-Hans": "睡觉中…"
+    },
+    "log.spitup": {
+      "en": "Spit-up",
+      "where": "log button (PC More menu, iPhone ... menu); the Spit-up entry type; Trends column; Catch up group",
+      "zh-Hans": "溢奶"
     },
     "log.tummy": {
       "en": "Tummy time",
@@ -2699,6 +2724,31 @@
       "where": "sleep editor: the Where field's placeholder",
       "zh-Hans": "摇篮、怀里、安全座椅…"
     },
+    "spitup.amountLabel": {
+      "en": "Spit-up amount",
+      "where": "PC Catch up: the spit-up field's label",
+      "zh-Hans": "溢奶的量"
+    },
+    "spitup.amountMl": {
+      "en": "Estimated amount (ml)",
+      "where": "iPhone spit-up sheet: the amount section",
+      "zh-Hans": "估计的量（毫升）"
+    },
+    "spitup.amountUnit": {
+      "en": "Estimated amount ({unit})",
+      "where": "PC spit-up editor: the amount field",
+      "zh-Hans": "估计的量（{unit}）"
+    },
+    "spitup.hint": {
+      "en": "A guess is enough: a teaspoon is about 5 ml, a tablespoon about 15 ml.",
+      "where": "spit-up editor, PC and iPhone: under the amount",
+      "zh-Hans": "估个大概就行：一茶匙约 5 毫升，一汤匙约 15 毫升。"
+    },
+    "spitup.mustBePositive": {
+      "en": "A spit-up amount must be more than 0",
+      "where": "PC Catch up: refusal",
+      "zh-Hans": "溢奶的量要大于 0"
+    },
     "storage.changeFolder": {
       "en": "Choose another folder",
       "where": "iPhone Settings, the Storage section: button",
@@ -3244,6 +3294,11 @@
       "where": "Trends / Daily column (PC)",
       "zh-Hans": "睡觉次数"
     },
+    "trends.colSpitups": {
+      "en": "Spit-ups",
+      "where": "PC Trends table: how many spit-ups that day",
+      "zh-Hans": "溢奶次数"
+    },
     "trends.colSun": {
       "en": "Sun min",
       "where": "Trends: the Last 14 days table column (PC)",
@@ -3354,6 +3409,16 @@
       "where": "Trends sub heading",
       "zh-Hans": "点一行打开那一天"
     },
+    "trends.spitupPerDay": {
+      "en": "Spit-up per day",
+      "where": "Trends: the spit-up chart's title, PC and iPhone",
+      "zh-Hans": "每天溢奶"
+    },
+    "trends.spitupSub": {
+      "en": "Last 14 days · estimated amounts",
+      "where": "PC Trends: under the spit-up chart's title",
+      "zh-Hans": "最近 14 天 · 估计的量"
+    },
     "trends.target": {
       "en": "target",
       "where": "Trends: the target row's label on the phone",
@@ -3398,6 +3463,11 @@
       "en": "Diaper",
       "where": "entry type label; Core.describe of a diaper with neither flag; Catch up's diaper group heading",
       "zh-Hans": "尿布"
+    },
+    "type.spitupLower": {
+      "en": "spit-up",
+      "where": "PC: the type inside a sentence (New spit-up, Delete spit-up 14:05?)",
+      "zh-Hans": "溢奶"
     },
     "type.tummy": {
       "en": "Tummy time",

@@ -174,7 +174,7 @@ preserved by readers.
   on revision 1). `device`, `entered_from`, `edited_by` and `created_at` are re-stamped on every
   revision. `device` is `pc` on the PC, `d-<rand4>` on a phone (minted once, kept in settings),
   `paper` for the import. `entered_from` is `pc`, `phone` or `paper`.
-- `type` is one of `feed diaper sleep pump growth health note tummy`. A revision may change `type` (the
+- `type` is one of `feed diaper sleep pump growth health note tummy spitup`. A revision may change `type` (the
   editor's **Change type…**) and `child_id`; `data` is then validated against the new type.
 
 `data` per type — every key always present (see `Core.defaults(type)` / `store.DEFAULTS` below):
@@ -187,6 +187,7 @@ preserved by readers.
 | `pump` | `{"left_ml": number\|null, "right_ml": number\|null, "minutes": number\|null}` |
 | `growth` | `{"weight_g": number\|null, "length_cm": number\|null, "head_cm": number\|null}` |
 | `tummy` | `{"minutes": number\|null, "activity": "tummy"\|"sun"\|null}` — tummy time (抬头, added 23 Nov 2026) and sun time (晒太阳, `activity` added 28 Nov 2026): `time` is when it happened, `minutes` how long; no `end`. `activity` null — every entry written before sun time, absent in their files — means tummy time; new writes say `"tummy"` or `"sun"`. A day's tummy time is the sum of the minutes of its entries whose `activity` is not `"sun"`, its sun time the sum of those with `"sun"` (null minutes count 0), by the entry's local date |
+| `spitup` | `{"ml": number\|null}` — a spit-up (溢奶, added 6 Dec 2026), an entry of its own and never part of a feed: `time` is when it happened, `ml` the estimated amount (a guess; null when none was made, and still a spit-up). It is not taken off the feeds' totals — `bottle_ml` stays what was drunk — and is described `Spit-up ~10 ml` (`Spit-up` with no amount) |
 | `health` | `{"temp_c": number\|null, "medicine": string\|null, "dose": string\|null, "symptom": string\|null}` — vitamin D is a medicine named `Vitamin D`. |
 | `note` | `{"milestone": bool}` |
 
@@ -474,13 +475,16 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   within 2 minutes of the previous diaper logged from this device does not write; it opens that
   entry's editor with the line "Same as the 03:12 one? Save adds to it · Log another adds a new
   one". Every Delete shows a 6-second `Deleted · Undo` toast (Undo restores).
-- **Trends**: daily totals table for the last 14 days with targets (its last two columns *Tummy
-  min* and *Sun min*), *Tummy time & sun per day* (a stacked bar per day for the last 14 days,
+- **Trends**: daily totals table for the last 14 days with targets (its last four columns *Tummy
+  min*, *Sun min*, *Spit-ups* and *Spit-up* — the count and the estimated amount), *Tummy time &
+  sun per day* (a stacked bar per day for the last 14 days,
   tummy time below in the teal and sun time above in gold, the day's total in minutes on top, a
-  *Tummy time* / *Sun time* legend), and the 24-hour rhythm chart (inline SVG, no library: feeds
+  *Tummy time* / *Sun time* legend), *Spit-up per day* (a bar per day of the estimated ml, the
+  amount on top, `2×` for spit-ups with no amount), and the 24-hour rhythm chart (inline SVG, no library: feeds
   as bars by start time and breast length, wet/dirty as dots, night shaded) for the last 7 days.
   **More ▾** has *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
-  *Sun time* switch sets `activity`.
+  *Sun time* switch sets `activity`. **More ▾ → Spit-up** opens the spit-up editor: *Estimated
+  amount* with 5–30 ml chips (¼–1 oz in oz) and a hint that a teaspoon is about 5 ml.
 - **Growth**: the weight-for-age chart (WS/T 423—2022 percentile curves for the child's sex, the
   child's weights, a 0–6 / 0–12 / 0–24 months / 0–7 years switch, the latest weight's
   percentile and Table 1 rating), then the weight/length/head list with change from birth
@@ -744,11 +748,14 @@ than aborting.
 leftover_ml note event_id` — `formula` is the portions' distinct formula names joined with ` + `), `Diapers` (`date time logged_by wet dirty color texture size rash
 blowout washed note event_id`), `Sleep` (`date start end minutes where logged_by note event_id`),
 `Pumping`, `Growth`, `Tummy` (`date time logged_by minutes activity note event_id` — `activity`
-is `tummy` or `sun`, a null one written as `tummy`), `Health`, `Notes`, and
+is `tummy` or `sun`, a null one written as `tummy`), `Spit-up` (`date time logged_by ml note
+event_id`), `Health`, `Notes`, and
 `Daily` (`date feeds bottle_ml breast_min wet dirty sleeps sleep_min pumps pump_ml tummy_min
-sun_min`) — one row for every local date from the first event to today, zeros when empty; `*_min`
-columns are `round(seconds / 60, 1)`, except `tummy_min` and `sun_min`, the day's tummy-time and
-sun-time minutes added up (`rollup.tummy_minutes`, `rollup.sun_minutes`).
+sun_min spitups spitup_ml`) — one row for every local date from the first event to today, zeros
+when empty; `*_min` columns are `round(seconds / 60, 1)`, except `tummy_min` and `sun_min`, the
+day's tummy-time and sun-time minutes added up (`rollup.tummy_minutes`, `rollup.sun_minutes`);
+`spitups` counts the day's spit-ups and `spitup_ml` adds up their estimates, half up to whole ml
+(`rollup.spitup_totals`).
 
 `rollup.day_sheet_html(child, events, date, settings) -> str` is the **one renderer**:
 `/print/day/<date>` returns it and `/api/daysheet/<date>` writes it to `Day sheets/<date>.html`.

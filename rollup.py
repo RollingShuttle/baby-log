@@ -58,9 +58,11 @@ HEALTH_COLUMNS = ["date", "time", "logged_by", "temp_c", "medicine", "dose", "sy
                   "event_id"]
 NOTE_COLUMNS = ["date", "time", "logged_by", "milestone", "note", "event_id"]
 TUMMY_COLUMNS = ["date", "time", "logged_by", "minutes", "activity", "note", "event_id"]
+SPITUP_COLUMNS = ["date", "time", "logged_by", "ml", "note", "event_id"]
 DAILY_COLUMNS = ["date", "feeds", "bottle_ml", "breast_min", "wet", "dirty", "sleeps",
-                 "sleep_min", "pumps", "pump_ml", "tummy_min", "sun_min"]
-SHEETS = ["Feeds", "Diapers", "Sleep", "Pumping", "Growth", "Tummy", "Health", "Notes", "Daily"]
+                 "sleep_min", "pumps", "pump_ml", "tummy_min", "sun_min", "spitups", "spitup_ml"]
+SHEETS = ["Feeds", "Diapers", "Sleep", "Pumping", "Growth", "Tummy", "Spit-up", "Health", "Notes",
+          "Daily"]
 
 
 def _resource_dir():
@@ -326,6 +328,9 @@ def describe(ev, unit="ml", now=None):
         name = "Sun time" if data.get("activity") == "sun" else "Tummy time"
         m = data.get("minutes")
         return f"{name} {_num(m)} min" if m is not None else name
+    if kind == "spitup":
+        ml = data.get("ml")
+        return f"Spit-up ~{fmt_amount(ml, unit)}" if ml is not None else "Spit-up"
     return str(kind or "Entry")
 
 
@@ -506,6 +511,19 @@ def sun_minutes(events, day):
     return tummy_minutes(events, day, "sun")
 
 
+def _spitup_row(ev):
+    return _common(ev) + [ev.get("logged_by"), ev["data"].get("ml"), ev.get("note") or None,
+                          ev["event_id"]]
+
+
+def spitup_totals(events, day):
+    """The day's spit-ups (溢奶): how many, and their estimated ml added up (an entry with no
+    estimate counts 0). Apart from the feeds: bottle_ml stays what was drunk, never less the
+    spit-up, since the amount is a guess."""
+    ups = [e for e in on_day(events, day) if e.get("type") == "spitup"]
+    return len(ups), sum((e.get("data") or {}).get("ml") or 0 for e in ups)
+
+
 def daily_rows(events, d1, d2, now=None):
     """One dict per local date from d1 to d2 inclusive with the Daily columns; zeros on empty
     days, minutes rounded to one place."""
@@ -531,6 +549,8 @@ def daily_rows(events, d1, d2, now=None):
                     "pump_ml": t["pump_ml"],
                     "tummy_min": _round_half_up_to(tummy_minutes(by_day.get(date, []), date), 1),
                     "sun_min": _round_half_up_to(sun_minutes(by_day.get(date, []), date), 1)})
+        n, ml = spitup_totals(by_day.get(date, []), date)
+        out[-1].update({"spitups": n, "spitup_ml": int(_round_half_up_to(ml, 0))})
         day += timedelta(days=1)
     return out
 
@@ -567,6 +587,7 @@ def build(journal, output_folder, backup_dir, keep=30):
             ("Pumping", "pump", PUMP_COLUMNS, _pump_row),
             ("Growth", "growth", GROWTH_COLUMNS, _growth_row),
             ("Tummy", "tummy", TUMMY_COLUMNS, _tummy_row),
+            ("Spit-up", "spitup", SPITUP_COLUMNS, _spitup_row),
             ("Health", "health", HEALTH_COLUMNS, _health_row),
             ("Notes", "note", NOTE_COLUMNS, _note_row)):
         rows = [make(e) for e in by_type.get(kind, [])]
@@ -589,6 +610,8 @@ def build(journal, output_folder, backup_dir, keep=30):
         ["tummy", "Tummy minutes are as entered; activity is tummy (tummy time) or sun (sun time), "
                   "an entry from before sun time counting as tummy; Daily tummy_min and sun_min "
                   "add up the day's entries of each"],
+        ["spit-up", "Spit-up ml is an estimate, kept apart from the feeds: Daily spitups counts the "
+                    "day's entries and spitup_ml adds up their estimates; bottle_ml is not reduced"],
         ["daily", "one row per local date from the first entry to today; zeros when empty"],
     ], {"field": 12, "value": 90})
 
@@ -711,7 +734,7 @@ def _diaper_table(diapers):
 
 # The Type cell is the type capitalised ("Health"); a type whose name says too little gets a word,
 # and a tummy entry is named by its activity.
-OTHER_TYPE = {"tummy": "Tummy time"}
+OTHER_TYPE = {"tummy": "Tummy time", "spitup": "Spit-up"}
 
 
 def _type_name(ev):

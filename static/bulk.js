@@ -16,6 +16,8 @@
        2200-130 z             a sleep from 22:00 to 01:30 the next day (also sleep, nap, 睡)
        900 wt 5.2 l 59.7 h 39.3  growth: 5.2kg · 5200g · 10.4斤; len/身长, hc/head/头围
        900 # shots            a note on its own
+       1015 sp 10             a spit-up of about 10 ml, an entry of its own (also spit 10, 溢奶 10,
+                              吐奶 10; sp alone when no amount was guessed)
 
    Pure functions, no DOM, no storage, and nothing from Core beyond what the caller passes in
    (opts.isoLocal), so the file runs standalone under Node for tests/test_bulk.py. Nothing here
@@ -65,6 +67,8 @@ const Bulk = (() => {
   };
   const ACT_RE = /^(\S+?)\s*(?:(\d+(?:\.\d+)?)\s*(?:minutes|minute|mins|min|m|分钟|分)?)?$/i;
   const SLEEPS = { "睡": 1, "睡觉": 1, "小睡": 1, sleep: 1, nap: 1, z: 1, zz: 1, zzz: 1 };
+  // A spit-up (溢奶) and its estimated ml, never part of a feed: "sp 10", "spit ~10ml", "溢奶10".
+  const SPIT_RE = /^(?:sp|spit|spitup|spit-up|溢|溢奶|吐|吐奶)\s*(?:(?:~|约)?\s*(\d+(?:\.\d+)?)\s*(?:ml|毫升)?)?$/i;
   // Growth: any of weight, length and head, in any order, each with its word or its unit. A bare
   // weight under 30 is kilograms, otherwise grams; 斤 is half a kilogram (how it is often said).
   const GROWTH_ITEMS = [
@@ -233,6 +237,12 @@ const Bulk = (() => {
       if (minutes != null && (minutes <= 0 || minutes > 24 * 60)) return { error: "minutes must be between 1 and 1440" };
       return { type: "tummy", data: { minutes, activity: ACTIVITIES[act[1].toLowerCase()] }, range: "minutes" };
     }
+    const spit = SPIT_RE.exec(text);
+    if (spit) {
+      const ml = spit[1] == null ? null : Math.round(Number(spit[1]) * 10) / 10;
+      if (ml != null && !(ml > 0)) return { error: "a spit-up amount must be more than 0 ml" };
+      return { type: "spitup", data: { ml } };
+    }
     const growth = parseGrowth(text);
     if (growth) return growth.error ? growth : { type: "growth", data: growth.data };
     const made = MADE_RE.exec(text);
@@ -278,7 +288,7 @@ const Bulk = (() => {
     if (lastFormula) known.push(lastFormula);
     const rows = [];
     const counts = { feeds: 0, wet: 0, dirty: 0, both: 0, tummy: 0, sun: 0, sleep: 0, growth: 0,
-      notes: 0, errors: 0, entries: 0 };
+      spitups: 0, notes: 0, errors: 0, entries: 0 };
     const days = new Set();
     const lines = String(text == null ? "" : text).split(/\r?\n/);
 
@@ -357,6 +367,7 @@ const Bulk = (() => {
         else counts.dirty += 1;
       } else if (what.type === "tummy") counts[what.data.activity === "sun" ? "sun" : "tummy"] += 1;
       else if (what.type === "note") counts.notes += 1;
+      else if (what.type === "spitup") counts.spitups += 1;
       else counts[what.type] += 1;
       counts.entries += 1;
       days.add(ctx.date);
@@ -408,6 +419,7 @@ const Bulk = (() => {
       return parts.join(" · ");
     }
     if (row.type === "note") return "Note";
+    if (row.type === "spitup") return d.ml != null ? `Spit-up ~${fmtAmount(d.ml, unit)}` : "Spit-up";
     return "";
   }
 

@@ -136,7 +136,7 @@ Log a feed or a diaper in one tap and share one log between two iPhones through 
 ```
 Baby Log is a simple, private log for a newborn's day, made for two parents sharing the work.
 
-Log bottle feeds, wet and dirty diapers, tummy time, sun time, weight, length, head size and notes. Today shows the day at a glance, and Trends shows the patterns.
+Log bottle feeds, wet and dirty diapers, spit-ups, tummy time, sun time, weight, length, head size and notes. Today shows the day at a glance, and Trends shows the patterns.
 
 ONE LOG, TWO PHONES
 Every entry is saved as a small file in a folder you choose in the Files app. Put the folder in iCloud Drive and share it with your partner, and both iPhones keep the same log. No account, no sign-up, no server.
@@ -176,7 +176,7 @@ newborn,infant,tracker,bottle,formula,feeding,diaper,nappy,growth,percentile,tum
 ```
 宝宝日志是一个简单、私密的新生儿日常记录 App，适合两位家长一起记。
 
-记录瓶喂、尿湿和便便、抬头、晒太阳、体重、身长、头围和备注。"今天"页一眼看清当天情况，"趋势"页看出规律。
+记录瓶喂、尿湿和便便、溢奶、抬头、晒太阳、体重、身长、头围和备注。"今天"页一眼看清当天情况，"趋势"页看出规律。
 
 一份日志，两部手机
 每条记录都以小文件的形式存在你在"文件"App 里选择的文件夹中。把文件夹放在 iCloud 云盘并共享给家人，两部 iPhone 就记录同一份日志。无需账号，无需注册，没有服务器。
@@ -224,7 +224,7 @@ Info.plist 已声明不使用加密，不应该再出现出口合规的问题；
 - **Notes**（用英文写，原样粘贴）：
 
 ```
-Baby Log is a free log for parents of a newborn: bottle feeds, diapers, tummy and sun time, weight/length/head, and notes, with daily trends and a weight-for-age chart. There is no account, no server, no ads, no analytics and no third-party SDKs. The app makes no network calls of its own and does not use HealthKit, CloudKit or an iCloud container.
+Baby Log is a free log for parents of a newborn: bottle feeds, diapers, spit-ups, tummy and sun time, weight/length/head, and notes, with daily trends and a weight-for-age chart. There is no account, no server, no ads, no analytics and no third-party SDKs. The app makes no network calls of its own and does not use HealthKit, CloudKit or an iCloud container.
 
 HOW TO TEST
 1. Launch the app and tap "Choose an iCloud folder". Any folder works: in the system folder picker, create a new folder in iCloud Drive or in "On My iPhone" and tap Open. iCloud Drive is only needed to share the log between two phones.

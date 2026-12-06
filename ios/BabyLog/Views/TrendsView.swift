@@ -127,6 +127,17 @@ struct TrendsView: View {
             .chartXScale(domain: labels)
             .frame(height: 160)
         }
+        Section(S("trends.spitupPerDay")) {
+            Chart(stats) { d in
+                BarMark(x: .value("day", d.label), y: .value("ml", d.spitupMl))
+                    .foregroundStyle(Color.purple.opacity(0.55))
+                    .annotation(position: .top) {
+                        Text(spitupLabel(d)).font(.caption2).foregroundStyle(.secondary)
+                    }
+            }
+            .chartXScale(domain: labels)
+            .frame(height: 120)
+        }
         Section(header: Text(S("trends.rhythm")), footer: Text(S("trends.rhythmPhone"))) {
             Picker(S("trends.rhythm"), selection: $rhythmKind) {
                 Text(S("log.feed")).tag("feed")
@@ -193,6 +204,13 @@ struct TrendsView: View {
         let total = d.tummyMin + d.sunMin
         if total <= 0 { return "" }
         return span == 7 ? S("describe.minutes", ["n": String(total)]) : String(total)
+    }
+
+    /// The day's estimated ml; spit-ups with no amount guessed show as a count, "2×".
+    private func spitupLabel(_ d: DayStat) -> String {
+        if d.spitups == 0 { return "" }
+        if d.spitupMl == 0 { return "\(d.spitups)×" }
+        return span == 7 ? S("amount.ml", ["n": String(d.spitupMl)]) : String(d.spitupMl)
     }
 
     private func forecastText(_ f: IntakeForecast) -> some View {

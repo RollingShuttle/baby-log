@@ -50,6 +50,9 @@
     "tummy": {
       "minutes": null,
       "activity": null
+    },
+    "spitup": {
+      "ml": null
     }
   },
   "enums": {
@@ -460,6 +463,34 @@
         "minutes": 5,
         "activity": "tummy"
       }
+    },
+    {
+      "name": "spit-up with an estimate",
+      "type": "spitup",
+      "data": {
+        "ml": 10
+      },
+      "expect": {
+        "ml": 10
+      }
+    },
+    {
+      "name": "spit-up, amount not guessed",
+      "type": "spitup",
+      "data": {},
+      "expect": {
+        "ml": null
+      }
+    },
+    {
+      "name": "spit-up estimate with a decimal",
+      "type": "spitup",
+      "data": {
+        "ml": 7.5
+      },
+      "expect": {
+        "ml": 7.5
+      }
     }
   ],
   "reject": [
@@ -768,6 +799,28 @@
       "data": {
         "minutes": 5,
         "activity": "bath"
+      }
+    },
+    {
+      "name": "spit-up amount negative",
+      "type": "spitup",
+      "data": {
+        "ml": -5
+      }
+    },
+    {
+      "name": "spit-up amount as string",
+      "type": "spitup",
+      "data": {
+        "ml": "10"
+      }
+    },
+    {
+      "name": "spit-up unknown key",
+      "type": "spitup",
+      "data": {
+        "ml": 10,
+        "bottles": []
       }
     }
   ],
@@ -1193,6 +1246,42 @@
         },
         "unit": "ml",
         "text": "Tummy time 8 min"
+      },
+      {
+        "ev": {
+          "type": "spitup",
+          "data": {
+            "ml": 10
+          },
+          "time": "2026-12-06T10:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Spit-up ~10 ml"
+      },
+      {
+        "ev": {
+          "type": "spitup",
+          "data": {
+            "ml": 15
+          },
+          "time": "2026-12-06T10:00:00-08:00",
+          "end": null
+        },
+        "unit": "oz",
+        "text": "Spit-up ~0.5 oz"
+      },
+      {
+        "ev": {
+          "type": "spitup",
+          "data": {
+            "ml": null
+          },
+          "time": "2026-12-06T10:00:00-08:00",
+          "end": null
+        },
+        "unit": "ml",
+        "text": "Spit-up"
       }
     ],
     "stepMl": [

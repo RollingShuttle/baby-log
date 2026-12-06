@@ -315,3 +315,13 @@ RUNNING.md lead with it (owner: typing `130 w` beats switching input methods): `
 washed, `t 15`, `s 20`, `2200-130 z`, `wt 5.2 l 59.7 h 39.3`; the legend's descriptions are
 `bulk.legend*` strings, so Chinese mode translates them and leaves the codes. Rows carry `end` (sleep only) and the bulk save sends it; the preview uses
 `Core.describe` for every kind but the feed.
+
+**6 Dec 2026 — spit-up (溢奶).** A new type `spitup`, data `{"ml": number|null}` — the estimated
+amount, a guess, null when none was made — an entry of its own and never part of a feed (owner:
+"不应该和喂奶在一起"); it is not taken off `bottle_ml`. Fixture first, `store.py`, `docs/core.js`
+(`docs/sw.js` v13), describe "Spit-up ~10 ml" / "Spit-up" in all three. Workbook sheet
+**Spit-up** (after Tummy) and Daily `spitups` + `spitup_ml` (`rollup.spitup_totals`). PC: More ▾ →
+Spit-up (5–30 ml chips, ¼–1 oz in oz), a Catch up group, bulk `sp 10` / `溢奶 10` / bare `sp`,
+the Trends card *Spit-up per day* and *Spit-ups* / *Spit-up* columns. iPhone: … → 溢奶,
+`AppModel.logSpitup`, `DayStat.spitups`/`spitupMl`, a bar chart on Trends → Feeding. The PC exe
+must be rebuilt before a phone logs one, as for `washed`.
