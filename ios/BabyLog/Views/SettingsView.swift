@@ -2,6 +2,15 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct SettingsView: View {
+    static let privacyURL = URL(string: "https://rollingshuttle.github.io/babylog-support/privacy")!
+    static let helpURL = URL(string: "https://rollingshuttle.github.io/babylog-support/")!
+    static var version: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let short = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "\(short) (\(build))"
+    }
+
     @EnvironmentObject var model: AppModel
     @State private var choosing = false
     @State private var pickFailed = false
@@ -46,6 +55,13 @@ struct SettingsView: View {
                     Button(S("child.addChild")) { addingChild = true }
                 }
                 Text(S("settings.thisPhone") + " · " + model.device).font(.footnote).foregroundStyle(.secondary)
+            }
+            // App Review wants the privacy policy reachable inside the app as well as on the
+            // listing (5.1.1). Both pages live in the separate babylog-support repository.
+            Section(S("about.title")) {
+                Link(S("about.privacy"), destination: Self.privacyURL)
+                Link(S("about.help"), destination: Self.helpURL)
+                Text(S("about.version", ["version": Self.version])).font(.footnote).foregroundStyle(.secondary)
             }
         }
         .navigationTitle(S("tab.settings"))

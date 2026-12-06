@@ -135,6 +135,9 @@ class TestIOS(unittest.TestCase):
         for target in ("BabyLog", "BabyLogWatch"):
             with open(IOS / target / "Info.plist", "rb") as f:
                 self.assertIs(plistlib.load(f)["ITSAppUsesNonExemptEncryption"], False, target)
+        # 5.1.1: the privacy policy is also reachable inside the app (Settings → About).
+        settings = (IOS / "BabyLog" / "Views" / "SettingsView.swift").read_text(encoding="utf-8")
+        self.assertIn("https://rollingshuttle.github.io/babylog-support/privacy", settings)
 
     def test_no_personal_data(self):
         for p in SWIFT + [IOS / "BabyLog.xcodeproj" / "project.pbxproj"]:

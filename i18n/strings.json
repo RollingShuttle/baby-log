@@ -129,6 +129,26 @@
       "where": "the PC nav's accessibility label",
       "zh-Hans": "视图"
     },
+    "about.help": {
+      "en": "Help & Support",
+      "where": "iPhone Settings, About section",
+      "zh-Hans": "帮助与支持"
+    },
+    "about.privacy": {
+      "en": "Privacy Policy",
+      "where": "iPhone Settings, About section",
+      "zh-Hans": "隐私政策"
+    },
+    "about.title": {
+      "en": "About",
+      "where": "iPhone Settings, About section",
+      "zh-Hans": "关于"
+    },
+    "about.version": {
+      "en": "Version {version}",
+      "where": "iPhone Settings, About section",
+      "zh-Hans": "版本 {version}"
+    },
     "age.days.one": {
       "en": "{n} day",
       "where": "the day part of age.weeksDays",
