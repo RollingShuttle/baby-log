@@ -65,6 +65,12 @@ const out = {
   madeLeft: t("made 90 ml, left 20 ml"),
   named: t("Feed · Enfamil"),
   unknownPiece: t("one line per entry · 一行一条 · the preview updates as you type"),
+  diaperList: t("15:20 · Wet + dirty · yellow, seedy, bottom washed"),
+  paperRow: t("15 min + 20 ml formula"),
+  typedComma: t("spat up, fussy"),
+  halfList: t("yellow, spat up"),
+  byPaper: t("by paper"),
+  bottleWord: t(" bottle"),
   heading: t("Bulk entry · 批量录入"),
   wordNotCount: t("Bulk entry"),
   percentile: t("percentile <1"),
@@ -108,7 +114,16 @@ class TestUnderNode(unittest.TestCase):
         self.assertEqual(got["washed"], zh("describe.diaperWashed").replace("{what}", zh("log.wet")))
         self.assertEqual(got["madeLeft"], zh("bulk.madeLeft").replace("{made}", "90 毫升").replace("{left}", "20 毫升"))
         self.assertEqual(got["named"], zh("catchup.feedWithFormula").replace("{formula}", "Enfamil"))
-        self.assertEqual(got["unknownPiece"], "one line per entry · 一行一条 · the preview updates as you type")
+        self.assertEqual(got["unknownPiece"], "one line per entry · 一行一条 · " + zh("bulk.previewLive"))
+        # A ", " or " + " list goes word by word, but only when every word has a translation:
+        # a note typed with a comma stays as it was typed, never half Chinese.
+        self.assertEqual(got["diaperList"], "15:20 · " + zh("describe.wetDirty") + " · " + "、".join(
+            [zh("colour.yellow"), zh("texture.seedy"), zh("describe.washed")]))
+        self.assertEqual(got["paperRow"], zh("describe.minutes").replace("{n}", "15") + " + "
+                         + zh("describe.formulaAmount").replace("{amount}", zh("amount.ml").replace("{n}", "20")))
+        self.assertEqual((got["typedComma"], got["halfList"]), ("spat up, fussy", "yellow, spat up"))
+        self.assertEqual(got["byPaper"], zh("deleted.by").replace("{who}", zh("who.paper")))
+        self.assertEqual(got["bottleWord"], " " + zh("now.bottleWord"))
         # {n} is a number only: a word in its place is not a count.
         self.assertEqual((got["heading"], got["wordNotCount"]), ("Bulk entry · 批量录入", "Bulk entry"))
         self.assertEqual(got["percentile"], zh("growth.percentile").replace("{n}", "<1"))

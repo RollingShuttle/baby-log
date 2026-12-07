@@ -1703,7 +1703,7 @@ function bulkPanel() {
   const code = (s) => el("code", {}, s);
   const panel = el("div", { class: "bulk" },
     el("div", { class: "h2" }, "Bulk entry · 批量录入",
-      el("span", { class: "sub" }, "one line per entry · 一行一条 · the preview updates as you type")),
+      el("span", { class: "sub" }, "one entry per line · the preview updates as you type")),
     // English first: every form has a short English spelling, quicker than switching to a
     // Chinese input method (owner, 6 Dec 2026); the Chinese words still work and come last. The
     // descriptions are i18n strings (bulk.legend*), so in Chinese mode only they change.
@@ -2420,7 +2420,8 @@ function renderReports() {
         el("label", { class: "field" }, el("span", {}, "Day"), dayInput),
         el("button", { class: "primary", type: "button", onclick: () => window.open(`/print/day/${dayInput.value}`, "_blank") }, "Print day sheet"),
         saveBtn),
-      el("div", { class: "paths" }, "Save writes ", el("span", { class: "path" }, "Day sheets/<date>.html"), " into Yisen File.")),
+      // One text, so strings.json's "Save writes {path} into Yisen File." can translate it whole.
+      el("div", { class: "paths" }, "Save writes Day sheets/<date>.html into Yisen File.")),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "Date range"),
       el("div", { class: "form" },

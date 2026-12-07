@@ -329,6 +329,16 @@
       "where": "PC Bulk entry: the counts line under the preview",
       "zh-Hans": "{n} 次抬头"
     },
+    "bulk.ctrlEnter": {
+      "en": "Ctrl+Enter in the box does the same",
+      "where": "Catch up (PC): tooltip of Save all in Bulk entry",
+      "zh-Hans": "在输入框里按 Ctrl+Enter 也一样"
+    },
+    "bulk.emptyPreview": {
+      "en": "Type the paper notes on the left — one day header, then one line per entry.",
+      "where": "Catch up (PC): Bulk entry's preview before anything is typed",
+      "zh-Hans": "在左边输入纸条上的记录：先写一行日期，然后一行一条。"
+    },
     "bulk.legendChinese": {
       "en": "Chinese works too:",
       "where": "PC Bulk entry legend, before the Chinese words it reads",
@@ -399,6 +409,21 @@
       "where": "PC Bulk entry preview: a feed typed as made − left; {made}/{left} are amounts",
       "zh-Hans": "冲 {made}，剩 {left}"
     },
+    "bulk.onePerLine": {
+      "en": "one entry per line",
+      "where": "Catch up (PC): Bulk entry's subtitle, first part",
+      "zh-Hans": "一行一条"
+    },
+    "bulk.previewLive": {
+      "en": "the preview updates as you type",
+      "where": "Catch up (PC): Bulk entry's subtitle, second part",
+      "zh-Hans": "边输入边预览"
+    },
+    "bulk.saveAll": {
+      "en": "Save all",
+      "where": "Catch up (PC): Bulk entry's save button",
+      "zh-Hans": "全部保存"
+    },
     "catchup.activity": {
       "en": "Tummy & sun",
       "where": "PC Catch up strip: the tummy time / sun time group",
@@ -463,6 +488,11 @@
       "en": "Feeds are saved as {formula} — change it on any feed's editor.",
       "where": "PC Catch up: the formula line",
       "zh-Hans": "喂奶会记为 {formula}——可在任意一条喂奶的编辑页里更改。"
+    },
+    "catchup.minPlaceholder": {
+      "en": "min",
+      "where": "Catch up (PC): placeholder of the tummy/sun minutes box",
+      "zh-Hans": "分钟"
     },
     "catchup.minutes": {
       "en": "Minutes",
@@ -1813,6 +1843,11 @@
       "en": "{amount} bottle",
       "where": "Now and Day totals: today's bottle total",
       "zh-Hans": "奶量 {amount}"
+    },
+    "now.bottleWord": {
+      "en": "bottle",
+      "where": "Today (PC): after the day's bottle total in the Now panel",
+      "zh-Hans": "瓶喂"
     },
     "now.childCreatedOnPc": {
       "en": "The child is created on the PC and arrives with the first pull.",
@@ -3518,6 +3553,11 @@
       "en": "Sent to iPhone",
       "where": "Watch: the phone received the tap but its answer was late",
       "zh-Hans": "已发给 iPhone"
+    },
+    "who.paper": {
+      "en": "paper",
+      "where": "Who an entry is by: the paper-sheet import's label",
+      "zh-Hans": "纸条"
     }
   }
 }

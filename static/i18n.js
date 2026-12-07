@@ -12,6 +12,7 @@
   const KEY = "bl.pc.lang";
   const ATTRS = ["placeholder", "title", "aria-label"];
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+  const LIST_JOINS = [", ", " + "];
 
   function choice() {
     try { return root.localStorage ? root.localStorage.getItem(KEY) || "" : ""; } catch (e) { return ""; }
@@ -82,7 +83,7 @@
           names.push(n);
           return n === "n" ? "([<>]?-?\\d[\\d,.]*)" : "(.+?)";
         });
-        templates.push({ re: new RegExp("^" + body + "$"), names, zh, len: en.length, dotted: en.indexOf(" · ") >= 0 });
+        templates.push({ re: new RegExp("^" + body + "$"), names, zh, en, len: en.length, dotted: en.indexOf(" · ") >= 0 });
       } else if (!exact.has(en)) {
         exact.set(en, zh);
       }
@@ -113,6 +114,23 @@
         const parts = core.split(" · ");
         const done = parts.map(translate);
         if (done.some((d, i) => d !== parts[i])) return lead + done.join(" · ") + trail;
+      }
+      // A list joined with ", " (a diaper's "yellow, seedy, bottom washed") or " + " (a paper
+      // row's "15 min + 20 ml formula") goes word by word — taken only when every word has a
+      // translation, so a note typed with a comma stays as it was typed. A template written with
+      // the joiner ("made {made}, left {left}") is tried first.
+      for (const sep of LIST_JOINS) {
+        if (core.indexOf(sep) < 0) continue;
+        for (const t of templates) {
+          if (t.en.indexOf(sep) < 0) continue;
+          const m = t.re.exec(core);
+          if (m) return lead + fill(t, m) + trail;
+        }
+        const parts = core.split(sep);
+        const done = parts.map(translate);
+        if (done.every((d, i) => d !== parts[i] || !/[A-Za-z]/.test(parts[i]))) {
+          return lead + done.join(sep === ", " ? "、" : sep) + trail;
+        }
       }
       for (const t of templates) {
         const m = t.re.exec(core);

@@ -336,3 +336,15 @@ morning. `static/intake.js` (global `Intake`, loaded before app.js) is the PC's 
 `AppModel.intakeForecast` the iPhone's, `tests/test_intake.py` holds a Python reference and the
 synthetic `tests/fixtures/intake_cases.json`. The smoothed `after` is not shown on its own: it
 reads lower than the chart's steps.
+
+**6 Dec 2026, evening — Chinese mode, the leftovers.** The owner saw 溢奶 in English: that was
+the iPhone's TestFlight build, which predates the type and prints the raw `spitup` (the new build
+names it); the PC was already Chinese. A sweep of every PC screen in Chinese mode found other
+English, now fixed: `I18n.make` also translates a list joined with ", " (a diaper's colour,
+texture, washed — the Chinese joins with 、) or " + " (a paper row's "15 min + 20 ml formula"),
+but only when every word has a translation, so a typed note with a comma stays as typed; new
+entries `now.bottleWord`, `who.paper`, `bulk.saveAll`/`ctrlEnter`/`emptyPreview`/`onePerLine`/
+`previewLive`, `catchup.minPlaceholder`; Reports' "Save writes … into Yisen File." is one text
+again so its existing template matches. Checked by translating all 665 texts the screens show in
+English mode with the old and new translator: 30 changed, every one English → Chinese. The print
+and saved day sheets (`rollup.day_sheet_html`) are still English throughout.
