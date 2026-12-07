@@ -325,3 +325,14 @@ Spit-up (5–30 ml chips, ¼–1 oz in oz), a Catch up group, bulk `sp 10` / `�
 the Trends card *Spit-up per day* and *Spit-ups* / *Spit-up* columns. iPhone: … → 溢奶,
 `AppModel.logSpitup`, `DayStat.spitups`/`spitupMl`, a bar chart on Trends → Feeding. The PC exe
 must be rebuilt before a phone logs one, as for `washed`.
+
+**6 Dec 2026, later — the milk forecast.** The owner doubted the iPhone's "today ends near 615 ml"
+at 09:23 (every day that week was 858–1097). The arithmetic was right; the rule was not:
+`so far / mean share drunk by now` divided one step function by another, was further off than the
+plain average and leapt ~32 ml every quarter hour. A backtest over the journal (59 days, 05:00–
+22:00 every 15 min, read-only export) chose `so far + due + after` on curves with each feed spread
+over the gap before it (SPEC.md, *The milk forecast*): mean error 71 ml vs 105, 876 ml for that
+morning. `static/intake.js` (global `Intake`, loaded before app.js) is the PC's copy,
+`AppModel.intakeForecast` the iPhone's, `tests/test_intake.py` holds a Python reference and the
+synthetic `tests/fixtures/intake_cases.json`. The smoothed `after` is not shown on its own: it
+reads lower than the chart's steps.

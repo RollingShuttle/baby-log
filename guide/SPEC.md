@@ -480,7 +480,9 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   sun per day* (a stacked bar per day for the last 14 days,
   tummy time below in the teal and sun time above in gold, the day's total in minutes on top, a
   *Tummy time* / *Sun time* legend), *Spit-up per day* (a bar per day of the estimated ml, the
-  amount on top, `2×` for spit-ups with no amount), and the 24-hour rhythm chart (inline SVG, no library: feeds
+  amount on top, `2×` for spit-ups with no amount), *Milk through the day* (each of the last 7
+  days' bottles as a cumulative step line, today in blue, and the forecast under it —
+  `static/intake.js`, the rule below), and the 24-hour rhythm chart (inline SVG, no library: feeds
   as bars by start time and breast length, wet/dirty as dots, night shaded) for the last 7 days.
   **More ▾** has *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
   *Sun time* switch sets `activity`. **More ▾ → Spit-up** opens the spit-up editor: *Estimated
@@ -756,6 +758,19 @@ when empty; `*_min` columns are `round(seconds / 60, 1)`, except `tummy_min` and
 day's tummy-time and sun-time minutes added up (`rollup.tummy_minutes`, `rollup.sun_minutes`);
 `spitups` counts the day's spit-ups and `spitup_ml` adds up their estimates, half up to whole ml
 (`rollup.spitup_totals`).
+
+**The milk forecast** (Trends, PC and iPhone; `static/intake.js`, `AppModel.intakeForecast`,
+`tests/fixtures/intake_cases.json`). The past days are the 6 (iPhone 7-day view) or 13 days before
+today with a bottle total above 0. A day's curve is its running total with each feed's ml spread
+evenly over the gap since the feed before it (since midnight for the first); `last` is the hour of
+today's latest feed at or before now (midnight before the first). Then
+`after = mean(total − curve(now))`, `due = min(max(0, mean(curve(now) − curve(last))), one typical
+feed)` (a typical feed: the past days' ml over their feeds), and today ends near
+`so far + due + after`. Shown: *Today so far*, *Due since the last feed at …, at the usual pace*
+(when today has a feed and due rounds above 0), the bold *Today should end near …: about … more*,
+and *Average day …*. Chosen on 6 Dec 2026 by a backtest over 59 days of the journal (every
+quarter hour 05:00–22:00): mean error 71 ml against 105 for the old `so far / usual share by now`
+(84 for the plain average), and about 4 ml of movement per quarter hour against 32.
 
 `rollup.day_sheet_html(child, events, date, settings) -> str` is the **one renderer**:
 `/print/day/<date>` returns it and `/api/daysheet/<date>` writes it to `Day sheets/<date>.html`.

@@ -71,6 +71,8 @@ const out = {
   decimal: t("2.5 oz"),
   englishDate: t("Mon 23 Nov · 0 ml"),
   feedLine: t("70 ml formula · Enfamil · made 90 ml, left 20 ml"),
+  intake: [t("Due since the last feed at 07:30, at the usual pace: about 105 ml"),
+    t("Today should end near 876 ml: about 626 ml more")],
 };
 console.log(JSON.stringify(out));
 """
@@ -114,6 +116,10 @@ class TestUnderNode(unittest.TestCase):
         # A piece with no translation (a date, a formula's name) does not stop the others.
         ml = zh("amount.ml")
         self.assertEqual(got["englishDate"], "Mon 23 Nov · " + ml.replace("{n}", "0"))
+        # The milk forecast's lines (6 Dec 2026), the amounts inside them translated too.
+        self.assertEqual(got["intake"], [
+            zh("trends.intakeDue").replace("{time}", "07:30").replace("{ml}", ml.replace("{n}", "105")),
+            zh("trends.intakeExpect").replace("{total}", ml.replace("{n}", "876")).replace("{left}", ml.replace("{n}", "626"))])
         self.assertEqual(got["feedLine"], " · ".join([
             zh("describe.formulaAmount").replace("{amount}", ml.replace("{n}", "70")), "Enfamil",
             zh("bulk.madeLeft").replace("{made}", ml.replace("{n}", "90")).replace("{left}", ml.replace("{n}", "20"))]))

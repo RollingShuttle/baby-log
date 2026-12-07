@@ -29,11 +29,12 @@ struct DayStat: Identifiable {
     var id: String { day }
 }
 
-/// What the intake chart says about today.
+/// What the intake chart says about today (the rule and why: static/intake.js).
 struct IntakeForecast {
     let soFar: Int
-    let typicalShare: Double   // 0...1: the mean share of a past day's total drunk by this hour
-    let projectedTotal: Int?   // soFar / typicalShare, when both are big enough to mean something
+    let due: Int               // the milk due since today's last feed, at most one typical feed
+    let lastFeed: Date?        // today's latest feed at or before now; nil before the first
+    let projectedTotal: Int    // soFar + due + after
     let averageTotal: Int
     let pastDays: Int
 }
@@ -708,23 +709,57 @@ final class AppModel: ObservableObject {
         }
         return out
     }
-    /// Today against the past days' pace: how much of a day's milk is usually drunk by this
-    /// hour, and what that says about the rest of today. Nil until a past day has feeds.
+    /// A day's cumulative ml at hour h, each feed's milk spread evenly over the gap before it
+    /// (static/intake.js's curve(), case for case in tests/fixtures/intake_cases.json): a past
+    /// day's feed a minute either side of now moves the forecast a little, not by a bottle.
+    static func intakeCurve(_ pts: [IntakePoint], at h: Double) -> Double {
+        var v = 0.0
+        for (a, b) in zip(pts, pts.dropFirst()) {
+            let rise = Double(b.ml - a.ml)
+            if rise <= 0 { continue }
+            if b.hour > a.hour {
+                v += rise * min(1, max(0, (h - a.hour) / (b.hour - a.hour)))
+            } else if h >= b.hour {
+                v += rise
+            }
+        }
+        return v
+    }
+    /// Where today's milk is heading: today so far, plus what the past days drank after this
+    /// hour, plus the bottle due since today's last feed (at most one typical feed). The old
+    /// soFar / usual-share rule read a late bottle as a small day (615 ml at 09:23 on 6 Dec,
+    /// where every day that week was 858-1097). Nil until a past day has feeds.
     func intakeForecast(_ stats: [DayStat]) -> IntakeForecast? {
         guard let today = stats.last, today.isToday else { return nil }
         let past = stats.dropLast().filter { $0.ml > 0 }
         guard !past.isEmpty else { return nil }
         let now = hourNow
-        var shares: [Double] = []
+        let n = Double(past.count)
+        let sum = Double(past.reduce(0) { $0 + $1.ml })
+        var feeds = 0
         for d in past {
-            let byNow = d.intake.last(where: { $0.hour <= now })?.ml ?? 0
-            shares.append(Double(byNow) / Double(d.ml))
+            for (a, b) in zip(d.intake, d.intake.dropFirst()) where b.ml > a.ml { feeds += 1 }
         }
-        let share = shares.reduce(0, +) / Double(shares.count)
-        let average = Int((Double(past.reduce(0) { $0 + $1.ml }) / Double(past.count)).rounded())
-        let projected = share >= 0.1 && today.ml > 0 ? Int((Double(today.ml) / share).rounded()) : nil
-        return IntakeForecast(soFar: today.ml, typicalShare: share, projectedTotal: projected,
-                              averageTotal: average, pastDays: past.count)
+        let fed = today.feedHours.filter { $0 <= now }
+        let last = fed.max() ?? 0
+        var after = 0.0
+        var afterLast = 0.0
+        for d in past {
+            after += Double(d.ml) - AppModel.intakeCurve(d.intake, at: now)
+            afterLast += Double(d.ml) - AppModel.intakeCurve(d.intake, at: last)
+        }
+        after /= n
+        afterLast /= n
+        let feedSize = feeds > 0 ? sum / Double(feeds) : 0
+        let due = min(max(0, afterLast - after), feedSize)
+        // Back from hours to a time today, for the line's locale-formatted "07:30".
+        let minutes = Int((last * 60).rounded())
+        let lastFeed = fed.isEmpty ? nil
+            : Calendar.current.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: Date())
+        return IntakeForecast(soFar: today.ml, due: Int(due.rounded()),
+                              lastFeed: lastFeed,
+                              projectedTotal: Int((Double(today.ml) + due + after).rounded()),
+                              averageTotal: Int((sum / n).rounded()), pastDays: past.count)
     }
 
     /// "made 120 ml / left 40 ml" for a feed that recorded its bottle, else nil; made in oz

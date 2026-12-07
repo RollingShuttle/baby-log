@@ -3326,17 +3326,22 @@
     },
     "trends.intakeAverage": {
       "en": "Average day {avg}: {left} more to reach it",
-      "where": "Trends (iOS): forecast line 4, the plain average",
+      "where": "Trends (iOS and PC): forecast, last line, the plain average",
       "zh-Hans": "过去平均每天 {avg}，离平均还差 {left}"
     },
-    "trends.intakeProjected": {
-      "en": "At that pace today ends near {total}: about {left} more",
-      "where": "Trends (iOS): forecast line 3, the projection",
-      "zh-Hans": "照这个节奏今天全天约 {total}，还剩约 {left}"
+    "trends.intakeDue": {
+      "en": "Due since the last feed at {time}, at the usual pace: about {ml}",
+      "where": "Trends (iOS and PC): forecast line 2, the milk due since today's last feed (at most one bottle)",
+      "zh-Hans": "距上次喂奶（{time}），按平常的节奏该喝约 {ml}"
+    },
+    "trends.intakeExpect": {
+      "en": "Today should end near {total}: about {left} more",
+      "where": "Trends (iOS and PC): forecast, the bold line",
+      "zh-Hans": "预计今天全天约 {total}，还要喝约 {left}"
     },
     "trends.intakeSoFar": {
       "en": "Today so far: {ml}",
-      "where": "Trends (iOS): forecast line 1",
+      "where": "Trends (iOS and PC): forecast line 1",
       "zh-Hans": "今天到现在：{ml}"
     },
     "trends.intakeSub": {
@@ -3348,11 +3353,6 @@
       "en": "Milk through the day",
       "where": "Trends (iOS): the cumulative intake chart",
       "zh-Hans": "一天内的奶量累计"
-    },
-    "trends.intakeTypical": {
-      "en": "On the last {n} days, {pct}% of the day's milk was drunk by this time",
-      "where": "Trends (iOS): forecast line 2",
-      "zh-Hans": "过去 {n} 天，到这个时间通常已喝全天的 {pct}%"
     },
     "trends.last14Days": {
       "en": "Last 14 days",

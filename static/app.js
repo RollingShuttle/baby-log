@@ -85,6 +85,8 @@ function elapsedText(msv) {
   return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
 }
 const hourOf = (iso) => Number(String(iso).slice(11, 13)) + Number(String(iso).slice(14, 16)) / 60;
+// Back from hourOf's hours to "07:30": the minutes were whole, so rounding restores them.
+const hhmm = (h) => { const m = Math.round(h * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
 const isCheck = (ev) => /^Check: | — Check: /.test(String(ev.note || ""));   // paper joins "note — Check: …"
 
 function el(tag, props = {}, ...kids) {
@@ -2091,21 +2093,18 @@ function intakeChart(days) {
   kids.push(svg("line", { class: "ch-now", x1: x(nowH), y1: T, x2: x(nowH), y2: T + PH }));
   const chart = svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Milk through the day" }, ...kids);
 
-  // The forecast: the mean share of a past day's total drunk by this hour, and what today's
-  // total so far says about the rest of it. Only past days that had bottles count.
+  // The forecast (static/intake.js has the rule and why): what the past days drank after this
+  // hour, plus the bottle today is due since its last feed. Only past days with bottles count.
   const lines = [];
-  const past = series.filter((s) => !s.isToday && s.total > 0);
   if (t) {
     lines.push(`Today so far: ${amount(t.total)}`);
-    if (past.length) {
-      const byNow = (s) => { let v = 0; for (const p of s.pts) if (p.h <= nowH) v = p.ml; return v; };
-      const share = past.reduce((a, s) => a + byNow(s) / s.total, 0) / past.length;
-      const avg = Math.round(past.reduce((a, s) => a + s.total, 0) / past.length);
-      lines.push(`On the last ${past.length} days, ${Math.round(share * 100)}% of the day's milk was drunk by this time`);
-      if (share >= 0.1 && t.total > 0) {
-        const total = Math.round(t.total / share);
-        lines.push(el("b", {}, `At that pace today ends near ${amount(total)}: about ${amount(Math.max(0, total - t.total))} more`));
-      }
+    const f = Intake.forecast(series.filter((s) => !s.isToday), { total: t.total, feeds: t.pts.slice(1, -1).map((p) => p.h) }, nowH);
+    if (f) {
+      const total = Math.round(f.total), avg = Math.round(f.average), due = Math.round(f.due);
+      // No line for f.after on its own: on the smoothed curves it reads lower than the steps of
+      // the chart above it, and only the sum is the forecast.
+      if (f.last != null && due > 0) lines.push(`Due since the last feed at ${hhmm(f.last)}, at the usual pace: about ${amount(due)}`);
+      lines.push(el("b", {}, `Today should end near ${amount(total)}: about ${amount(Math.max(0, total - t.total))} more`));
       lines.push(`Average day ${amount(avg)}: ${amount(Math.max(0, avg - t.total))} more to reach it`);
     }
   }

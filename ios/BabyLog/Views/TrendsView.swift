@@ -213,18 +213,19 @@ struct TrendsView: View {
         return span == 7 ? S("amount.ml", ["n": String(d.spitupMl)]) : String(d.spitupMl)
     }
 
+    private func mlText(_ n: Int) -> String { S("amount.ml", ["n": String(n)]) }
+
     private func forecastText(_ f: IntakeForecast) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(S("trends.intakeSoFar", ["ml": S("amount.ml", ["n": String(f.soFar)])]))
-            Text(S("trends.intakeTypical", ["n": String(f.pastDays),
-                                            "pct": String(Int((f.typicalShare * 100).rounded()))]))
-            if let total = f.projectedTotal {
-                Text(S("trends.intakeProjected", ["total": S("amount.ml", ["n": String(total)]),
-                                                  "left": S("amount.ml", ["n": String(max(0, total - f.soFar))])]))
-                    .fontWeight(.semibold)
+            Text(S("trends.intakeSoFar", ["ml": mlText(f.soFar)]))
+            if let last = f.lastFeed, f.due > 0 {
+                Text(S("trends.intakeDue", ["time": model.timeText(last), "ml": mlText(f.due)]))
             }
-            Text(S("trends.intakeAverage", ["avg": S("amount.ml", ["n": String(f.averageTotal)]),
-                                            "left": S("amount.ml", ["n": String(max(0, f.averageTotal - f.soFar))])]))
+            Text(S("trends.intakeExpect", ["total": mlText(f.projectedTotal),
+                                           "left": mlText(max(0, f.projectedTotal - f.soFar))]))
+                .fontWeight(.semibold)
+            Text(S("trends.intakeAverage", ["avg": mlText(f.averageTotal),
+                                            "left": mlText(max(0, f.averageTotal - f.soFar))]))
         }
         .font(.footnote)
     }
