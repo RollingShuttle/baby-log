@@ -39,6 +39,9 @@ VERSION = "1.0.0"
 
 log = logging.getLogger("baby_log")
 
+# The journal index kept between runs, in the local data folder (store.Journal cache_path).
+INDEX_CACHE = "journal-index.json"
+
 
 def _resource_dir():
     """Where the bundled read-only files live. Packaged, PyInstaller unpacks them to a temp
@@ -330,7 +333,6 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
     cfg = _load_cfg(config_path)
     paths = cfg.get("paths") or {}
 
-    journal = store_mod.Journal(store_mod.resolve_root(cfg, app_folder)).ensure()
     out_dir = output_folder or os.environ.get("BABY_LOG_OUTPUT_FOLDER") or paths.get("output_folder")
     if not out_dir:
         raise RuntimeError("no output folder configured")
@@ -343,6 +345,10 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
         backup_dir = Path(paths.get("backups") or data_dir / "backups")
     keep = int(paths.get("backup_keep", 30))
     data_dir.mkdir(parents=True, exist_ok=True)
+    # The index is kept between runs beside settings.json, so a start reads only the files that
+    # arrived since the last run instead of the whole iCloud folder (store.Journal).
+    journal = store_mod.Journal(store_mod.resolve_root(cfg, app_folder),
+                                cache_path=data_dir / INDEX_CACHE).ensure()
     settings = Settings(data_dir / "settings.json")
     rollup = Rollup(journal, out_dir, backup_dir, keep, rollup_delay_s)
 

@@ -297,7 +297,9 @@ on iCloud for Windows' next sync (`Baby Log.xlsx` follows a minute or so later).
   printable copy of one day in the hospital's layout. Open it in any browser, from any device
   that can see the folder.
 - **Settings** → `data\settings.json` in the project folder (the PC's label, units and so on).
-  The phones keep theirs on the phone.
+  The phones keep theirs on the phone. Beside it, `data\journal-index.json` is the app's memory
+  of the journal, so it opens without reading every file again; deleting it loses nothing — the
+  next start reads the folder once and writes it anew.
 
 ### Printing a day sheet
 

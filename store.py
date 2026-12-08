@@ -80,6 +80,10 @@ TIMED_TYPES = ("feed", "sleep", "pump")
 # is not.
 SCAN_TTL_S = 2.0
 
+# The index as the last run of the app left it (Journal(cache_path=...)). Bump on any change to
+# its shape; a cache of another version is ignored, never migrated.
+INDEX_CACHE_VERSION = 1
+
 
 # -- names, stamps and times ----------------------------------------------------------------
 
@@ -329,7 +333,7 @@ def live(records, key="event_id"):
 
 # -- files ------------------------------------------------------------------------------------
 
-def _atomic_write_json(path, payload):
+def _atomic_write_json(path, payload, compact=False):
     """Write via a temp file in the same directory, then replace. A half-written journal file
     would be worse than a missing one, and os.replace is atomic on Windows and POSIX alike. The
     temp name ends in `.tmp` because the OneDrive client does not upload those."""
@@ -338,7 +342,10 @@ def _atomic_write_json(path, payload):
     fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp-", suffix=".tmp")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            json.dump(payload, fh, ensure_ascii=False, indent=1, sort_keys=True)
+            if compact:
+                json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+            else:
+                json.dump(payload, fh, ensure_ascii=False, indent=1, sort_keys=True)
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, path)
@@ -354,11 +361,19 @@ def _public(rec):
 
 
 class Journal:
-    def __init__(self, root):
+    def __init__(self, root, cache_path=None):
         self.root = Path(root)
         # path -> (size, mtime_ns, record). Unreadable files are never entered, so they are
         # retried on every scan rather than remembered as absent.
         self._index = {}
+        # The index kept between runs, in the app's own data folder, never the journal's. The
+        # index lived only in memory, so every start opened every file again: 2,121 files took
+        # 5.4 s once Windows no longer had them cached, held under the lock the page's first
+        # requests wait on, and the journal grows by ~35 files a day. Journal files never change,
+        # so an entry whose size and mtime still match the listing is the file. Only the app
+        # passes a path; store.py's status and paper.py --dry-run still write nothing.
+        self._cache_path = Path(cache_path) if cache_path is not None else None
+        self._cache_dirty = False
         self._unreadable = []
         self._files = 0
         self._scanned_at = None
@@ -431,7 +446,9 @@ class Journal:
             if not force and self._scanned_at is not None and \
                     _time.monotonic() - self._scanned_at < SCAN_TTL_S:
                 return self
-            index, unreadable, files = {}, [], 0
+            if self._scanned_at is None and not self._index:
+                self._index = self._read_cache()
+            index, unreadable, files, fresh = {}, [], 0, 0
             for p, entry in self._candidate_files():
                 files += 1
                 key = str(p)
@@ -444,11 +461,17 @@ class Journal:
                         index[key] = known
                         continue
                     index[key] = (st.st_size, st.st_mtime_ns, self._read(p))
+                    fresh += 1
                 except (OSError, ValueError):
                     # Files-On-Demand placeholder, zero bytes mid-download, half-written: skip
                     # it this time and look again next scan.
                     unreadable.append(p.name)
+            # Every kept entry came from the old index, so equal sizes mean no file went away.
+            if fresh or len(index) != len(self._index):
+                self._cache_dirty = True
             self._index, self._unreadable, self._files = index, unreadable, files
+            if self._cache_dirty:
+                self._write_cache()
             self._scanned_at = _time.monotonic()
             self._resolved = None
             return self
@@ -460,6 +483,45 @@ class Journal:
             self._index[str(path)] = (st.st_size, st.st_mtime_ns, rec)
             self._files += 1
             self._resolved = None
+            self._cache_dirty = True          # saved with the next scan that is not skipped
+
+    def _read_cache(self):
+        """The index the last run saved, or {} when there is none or it cannot be trusted (another
+        version, another journal folder, damaged). It is only ever a hint: load() takes an entry
+        only when the listing shows the same path, size and mtime."""
+        if self._cache_path is None:
+            return {}
+        try:
+            with open(self._cache_path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            if data.get("version") != INDEX_CACHE_VERSION or data.get("root") != str(self.root):
+                return {}
+            index = {}
+            for rel, (size, mtime, rec) in data["files"].items():
+                if isinstance(rec, dict) and rec.get("_file") == rel.rsplit("/", 1)[-1]:
+                    index[str(self.root.joinpath(*rel.split("/")))] = (int(size), int(mtime), rec)
+            return index
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return {}
+
+    def _write_cache(self):
+        """Save the index for the next run. Keys are stored relative to the root, '/'-joined. A
+        failure only costs the next start a full read, so it is swallowed and tried again."""
+        if self._cache_path is None:
+            self._cache_dirty = False
+            return
+        base = str(self.root) + os.sep
+        files = {}
+        for key, (size, mtime, rec) in self._index.items():
+            if key.startswith(base):
+                files[key[len(base):].replace(os.sep, "/")] = [size, mtime, rec]
+        try:
+            _atomic_write_json(self._cache_path, {"version": INDEX_CACHE_VERSION,
+                                                  "root": str(self.root), "files": files},
+                               compact=True)
+            self._cache_dirty = False
+        except (OSError, TypeError, ValueError):
+            pass
 
     def _records(self):
         """Every indexed record, copied under the lock: a request thread iterates the copy

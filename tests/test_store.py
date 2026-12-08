@@ -937,6 +937,124 @@ class TestChildren(JournalCase):
 
 # -- opening ---------------------------------------------------------------------------------
 
+class TestIndexCache(JournalCase):
+    """The index kept between runs: a start opens only the files the cache cannot vouch for."""
+
+    def setUp(self):
+        super().setUp()
+        # Beside the journal, not in children/ or events/, so the scan never sees it.
+        self.cache = self.tmp / "data" / "journal-index.json"
+        self.j = store.Journal(self.tmp, cache_path=self.cache).ensure()
+
+    def reopen(self):
+        """A fresh run of the app: a new Journal on the same folder and cache, its reads counted."""
+        j = store.Journal(self.tmp, cache_path=self.cache)
+        reads = []
+        real = j._read
+
+        def spy(path):
+            reads.append(path.name)
+            return real(path)
+        j._read = spy
+        return j, reads
+
+    def planted_feed(self, like):
+        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        payload = dict({k: v for k, v in like.items() if k != "_file"},
+                       event_id="E-20260923-225012-dead", time=T2)
+        return self.plant(day, "E-20260923-225012-dead-r1-aaaa.json", payload)
+
+    def test_a_restart_opens_no_file_the_cache_vouches_for(self):
+        a, b = self.feed(), self.feed(time=T2)
+        self.j.load(force=True)
+        self.assertTrue(self.cache.is_file())
+        j2, reads = self.reopen()
+        self.assertEqual(j2.events(), self.j.events())
+        self.assertEqual(sorted(e["event_id"] for e in j2.events()),
+                         sorted([a["event_id"], b["event_id"]]))
+        self.assertEqual(reads, [])
+        self.assertEqual(j2.stats()["files"], 2)
+
+    def test_a_file_that_arrived_since_is_read_and_only_it(self):
+        good = self.feed()
+        self.j.load(force=True)
+        planted = self.planted_feed(good)
+        j2, reads = self.reopen()
+        self.assertEqual(len(j2.events()), 2)
+        self.assertEqual(reads, [planted.name])
+        j3, reads3 = self.reopen()
+        self.assertEqual(len(j3.events()), 2)
+        self.assertEqual(reads3, [], "the second run saved what it read")
+
+    def test_a_changed_file_is_read_again(self):
+        self.feed()
+        self.j.load(force=True)
+        path = self.event_files()[0]
+        st = path.stat()
+        os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        j2, reads = self.reopen()
+        self.assertEqual(len(j2.events()), 1)
+        self.assertEqual(reads, [path.name])
+
+    def test_a_file_gone_leaves_the_index_and_the_cache(self):
+        a, b = self.feed(), self.feed(time=T2)
+        self.j.load(force=True)
+        next(p for p in self.event_files() if p.name == b["_file"]).unlink()
+        j2, reads = self.reopen()
+        self.assertEqual([e["event_id"] for e in j2.events()], [a["event_id"]])
+        self.assertEqual(reads, [])
+        saved = json.loads(self.cache.read_text(encoding="utf-8"))
+        self.assertEqual([k.rsplit("/", 1)[-1] for k in saved["files"]], [a["_file"]])
+
+    def test_a_cache_it_cannot_trust_is_ignored(self):
+        self.feed()
+        self.j.load(force=True)
+        good = json.loads(self.cache.read_text(encoding="utf-8"))
+        rel = next(iter(good["files"]))
+        renamed = json.loads(json.dumps(good))
+        renamed["files"][rel][2]["_file"] = "E-20260923-225012-beef-r1-bbbb.json"
+        for label, text in [
+                ("not json", "{not json"),
+                ("a list", "[]"),
+                ("another version", json.dumps(dict(good, version=999))),
+                ("another journal", json.dumps(dict(good, root=str(self.tmp / "elsewhere")))),
+                ("a bad entry", json.dumps(dict(good, files={rel: 1}))),
+                ("a record of another file", json.dumps(renamed))]:
+            with self.subTest(label):
+                self.cache.write_text(text, encoding="utf-8")
+                j2, reads = self.reopen()
+                self.assertEqual(len(j2.events()), 1)
+                self.assertEqual(len(reads), 1)
+                self.assertEqual(json.loads(self.cache.read_text(encoding="utf-8")), good,
+                                 "rewritten from the folder")
+
+    def test_a_quiet_scan_does_not_rewrite_the_cache(self):
+        self.feed()
+        self.j.load(force=True)
+        with mock.patch.object(self.j, "_write_cache", wraps=self.j._write_cache) as w:
+            self.j.load(force=True)
+        self.assertEqual(w.call_count, 0)
+        j2, _ = self.reopen()
+        with mock.patch.object(j2, "_write_cache", wraps=j2._write_cache) as w2:
+            j2.load()
+        self.assertEqual(w2.call_count, 0, "a restart that found nothing new")
+
+    def test_a_write_reaches_the_cache_with_the_next_scan(self):
+        self.feed()
+        self.j.load(force=True)
+        b = self.feed(time=T2)
+        self.j.load(force=True)
+        j2, reads = self.reopen()
+        self.assertIn(b["event_id"], [e["event_id"] for e in j2.events()])
+        self.assertEqual(reads, [])
+
+    def test_without_a_cache_path_nothing_is_written(self):
+        plain = store.Journal(self.tmp)
+        plain.write_event(child_id=CHILD, type="feed", time=T1, logged_by="Dad")
+        plain.load(force=True)
+        self.assertFalse((self.tmp / "data").exists())
+
+
 class TestOpening(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp(prefix="baby-journal-open-"))

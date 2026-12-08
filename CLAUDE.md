@@ -348,3 +348,13 @@ entries `now.bottleWord`, `who.paper`, `bulk.saveAll`/`ctrlEnter`/`emptyPreview`
 again so its existing template matches. Checked by translating all 665 texts the screens show in
 English mode with the old and new translator: 30 changed, every one English → Chinese. The print
 and saved day sheets (`rollup.day_sheet_html`) are still English throughout.
+
+**8 Dec 2026 — the stall on opening.** The owner saw the PC app hang a few seconds on opening.
+Measured: the exe answers in ~1.7 s (0.34 s unpacking, 0.67 s imports — openpyxl 0.37, Flask
+0.21), the page boots in ~0.2 s, but every start re-read the whole journal because the index was
+in memory only — 0.5 s warm, 5.4 s for 2,121 files Windows no longer had cached, under the lock
+the page's first requests wait on, and ~35 more files a day. `store.Journal(cache_path=...)` now
+keeps the index in `data/journal-index.json` (the app passes it; `store.py` and `paper.py` still
+write nothing): 0.05 s and no file opened on a start with nothing new. `launch.py` imports `app`
+on first use (`_app()`), so the second copy a Desktop click starts while the app sits in the tray
+only asks for the window: `import launch` 0.08 s instead of 0.67.

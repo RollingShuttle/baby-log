@@ -75,7 +75,7 @@ baby-logging/
                           fixtures/data_cases.json
   tools/                  setup_machine.py  make_shortcut.py  update.py  paper_sheet.json
   guide/                  SPEC.md (this)  SETUP.md  RUNNING.md
-  data/                   settings.json, backups/                                (gitignored)
+  data/                   settings.json, journal-index.json, backups/            (gitignored)
 ```
 
 `docs/core.js` is **shared**: the PC front end loads it too. `build_exe.bat` and `tools/update.py`
@@ -290,7 +290,15 @@ Files-On-Demand placeholder, zero bytes mid-download, or half-written. The reade
 in `try/except (OSError, ValueError)`, skips it, lists it in `stats()["unreadable"]`, and retries it
 on the next read (never caches it as absent). `Journal` keeps an in-process index keyed by
 `(path, size, mtime_ns)` so unchanged files are parsed once; `load(force=False)` rescans the tree
-only when the last scan is older than 2 s (or `force=True`). `_atomic_write_json` is whiskey's,
+only when the last scan is older than 2 s (or `force=True`). Given `cache_path` (only the app
+passes one: `data/journal-index.json`), the index outlives the process: the first scan of a run
+seeds it from that file — `{version, root, files: {"events/<day>/<name>": [size, mtime_ns,
+record]}}`, ignored whole on another version or root or any damage, and an entry used only when
+the listing shows the same size and mtime — and a scan that read a file, lost one or follows a
+write saves it again (compact, through `_atomic_write_json`). A start then opens only the files
+that arrived since the last run: on 8 Dec 2026 the 2,175-file journal loaded in 0.05 s from the
+cache against 0.5 s from warm files and about 5 s from cold ones, the stall the owner saw on
+opening the app. `_atomic_write_json` is whiskey's,
 with the temp file named `*.tmp` (OneDrive does not sync `*.tmp`).
 
 `resolve`, `live`, `DEFAULTS`, `validate_data(type, data) -> data`, `NAME_RE`, `parse_name(name)`,
@@ -369,7 +377,7 @@ Flask at `127.0.0.1:8766` (`server.bind_lan: true` serves the home network too, 
 `create_app(config_path="config.yaml", *, app_folder=None, output_folder=None, data_dir=None,
 rollup_delay_s=20)`. Precedence for the journal root: argument > env `BABY_LOG_APP_FOLDER` >
 `cfg.paths.app_folder`; the same for the output folder with `BABY_LOG_OUTPUT_FOLDER`. `data_dir`
-(default `cfg.paths.local_data`) holds `settings.json` and `backups/`. `rollup_delay_s=None`
+(default `cfg.paths.local_data`) holds `settings.json`, `journal-index.json` and `backups/`. `rollup_delay_s=None`
 disables every background thread (tests). Tests write a minimal `config.yaml` into a
 `tempfile.mkdtemp()` folder and pass all three paths under it; `test_app.py` asserts no file is
 created outside that folder. `app.py` also exposes `STATIC_DIR` and `CORE_JS`, and `launch.py`

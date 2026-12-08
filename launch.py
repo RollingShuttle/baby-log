@@ -46,7 +46,13 @@ from pathlib import Path
 
 import yaml
 
-import app as app_mod
+
+def _app():
+    """The app module, imported on first use. It brings Flask and openpyxl, about 0.7 s, which a
+    second launch never needs: that copy only asks the running one for its window and exits, and
+    it is what a click on the Desktop icon starts while the app sits in the tray."""
+    import app
+    return app
 
 # Chromium-based browsers take --app=, which is what gives a window with no address bar. Edge is
 # first because it is on every Windows machine.
@@ -121,7 +127,7 @@ def app_titles():
     titles = {"Baby Log", "宝宝日志"}
     try:
         import json
-        table = json.loads(Path(app_mod.I18N_JSON).read_text(encoding="utf-8"))["strings"]
+        table = json.loads(Path(_app().I18N_JSON).read_text(encoding="utf-8"))["strings"]
         for entry in table.values():
             if entry.get("en") == "Baby Log" and entry.get("zh-Hans"):
                 titles.add(entry["zh-Hans"])
@@ -380,7 +386,7 @@ def open_window(url):
 def tray_image():
     """The tray wants a picture, and the one the page already uses is bundled beside it."""
     from PIL import Image
-    return Image.open(app_mod.STATIC_DIR / "icon.ico")
+    return Image.open(_app().STATIC_DIR / "icon.ico")
 
 
 def build_tray(state):
@@ -485,7 +491,7 @@ def main(argv=None):
         return 1
 
     state = {"last": time.monotonic(), "closing": None, "url": url, "opened": 0.0}
-    application = app_mod.create_app(config)
+    application = _app().create_app(config)
     attach_lifecycle(application, state)
     threading.Thread(target=serve, args=(application, host, port), daemon=True).start()
     if not wait_for_port(host, port):
