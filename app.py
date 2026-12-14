@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import os
 import shutil
 import subprocess
@@ -41,6 +42,11 @@ log = logging.getLogger("baby_log")
 
 # The journal index kept between runs, in the local data folder (store.Journal cache_path).
 INDEX_CACHE = "journal-index.json"
+
+# What this computer signs its entries with (config.yaml `device`). "pc" is the first PC, whose
+# config predates the key; setup_machine.py gives every other computer "pc-" and 4 hex, so two
+# computers on one journal can tell each other's changes from their own.
+DEVICE_RE = re.compile(r"pc(-[0-9a-f]{4})?")
 
 
 def _resource_dir():
@@ -332,6 +338,10 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
                rollup_delay_s=20):
     cfg = _load_cfg(config_path)
     paths = cfg.get("paths") or {}
+    device = cfg.get("device") or "pc"
+    if not isinstance(device, str) or not DEVICE_RE.fullmatch(device):
+        raise RuntimeError(f'config.yaml device must be "pc" or "pc-" and 4 hex characters, '
+                           f'got {device!r}')
 
     out_dir = output_folder or os.environ.get("BABY_LOG_OUTPUT_FOLDER") or paths.get("output_folder")
     if not out_dir:
@@ -432,7 +442,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
         return jsonify({"ok": True, "child": _current_child(), "children": journal.children(),
                         "settings": settings.read(), "version": VERSION,
                         "app_folder": str(journal.root), "output_folder": str(out_dir),
-                        "label": _label()})
+                        "label": _label(), "device": device})
 
     @app.get("/api/settings")
     def api_settings():
@@ -548,7 +558,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
             return journal.write_event(
                 child_id=child_id, type=body.get("type"), time=body.get("time"),
                 end=body.get("end"), data=body.get("data"), note=body.get("note") or "",
-                logged_by=logged_by, device="pc", entered_from="pc", edited_by=edited_by,
+                logged_by=logged_by, device=device, entered_from="pc", edited_by=edited_by,
                 event_id=event_id)
         except FileExistsError as e:
             raise _ApiError(e, 409) from None
@@ -632,7 +642,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
             return _err(f"{event_id} is already deleted", 409)
         try:
             reason = _body().get("reason")
-            rec = journal.delete_event(event_id, reason, device="pc", edited_by=_label())
+            rec = journal.delete_event(event_id, reason, device=device, edited_by=_label())
         except ValueError as e:
             return _err(e, 400)
         rollup.schedule()
@@ -646,7 +656,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
         if not current.get("deleted"):
             return _err(f"{event_id} is not deleted", 409)
         try:
-            rec = journal.restore_event(event_id, device="pc", edited_by=_label())
+            rec = journal.restore_event(event_id, device=device, edited_by=_label())
         except ValueError as e:
             return _err(e, 400)
         rollup.schedule()
@@ -676,7 +686,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
                                            "targets")} if held else {}
         fields.update({k: v for k, v in body.items() if k != "child_id"})
         try:
-            rec = journal.write_child(child_id=child_id, device="pc", **fields)
+            rec = journal.write_child(child_id=child_id, device=device, **fields)
         except TypeError as e:
             return _err(e, 400)
         except KeyError as e:

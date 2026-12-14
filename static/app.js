@@ -759,15 +759,20 @@ async function latest(eventId) {
 // True when the record on file is not the one the click was made on and this PC did not write it:
 // a phone's revision, or a tombstone from anywhere (a revision over a tombstone would quietly bring
 // the entry back). This PC's own newer write is simply the base to go on from.
+// What this computer signs its entries with: "pc" on the first PC, "pc-" and 4 hex on any other
+// (config.yaml `device`). Only this computer's own newer write is a base to go on from; the
+// laptop's must stop the PC's Save just as a phone's does, or the PC writes over it unwarned.
+const thisDevice = () => (state.config && state.config.device) || "pc";
 function movedElsewhere(cur, held) {
   if (cur.deleted && !(held && held.deleted)) return true;
-  if (cur.device === "pc") return false;
+  if (cur.device === thisDevice()) return false;
   return !held || cur.revision !== held.revision || cur.created_at !== held.created_at;
 }
 // Whose change this was, for the "Updated from …" line — the phone's wording (docs/app.js).
 function whose(rec) {
   if (rec.entered_from === "paper") return "the paper sheet";
-  if (rec.device === "pc") return "this PC";
+  if (rec.device === thisDevice()) return "this PC";
+  if (rec.entered_from === "pc") return "another computer";
   return `${rec.edited_by || rec.logged_by || "the other"}'s phone`;
 }
 const movedText = (rec) => `${rec.deleted ? "Deleted on" : "Updated from"} ${whose(rec)} — look again`;
@@ -2420,8 +2425,10 @@ function renderReports() {
         el("label", { class: "field" }, el("span", {}, "Day"), dayInput),
         el("button", { class: "primary", type: "button", onclick: () => window.open(`/print/day/${dayInput.value}`, "_blank") }, "Print day sheet"),
         saveBtn),
-      // One text, so strings.json's "Save writes {path} into Yisen File." can translate it whole.
-      el("div", { class: "paths" }, "Save writes Day sheets/<date>.html into Yisen File.")),
+      // One text, so strings.json's "Save writes {path} into {folder}." can translate it whole.
+      // The whole folder, not a name: a laptop's is Documents\\Baby Log, outside iCloud, and
+      // "Baby Log" alone would be translated as the app's title.
+      el("div", { class: "paths" }, `Save writes Day sheets/<date>.html into ${(state.config && state.config.output_folder) || "the output folder"}.`)),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "Date range"),
       el("div", { class: "form" },

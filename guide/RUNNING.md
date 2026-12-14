@@ -85,7 +85,7 @@ label. The **Settings** tab carries a small number while anything is under Needs
 | **Trends** | **Milk through the day** draws each of the last 7 days' bottles adding up hour by hour (today in blue, a dashed line at the time now) and says under it: *Today so far*, *Due since the last feed at 07:30, at the usual pace* (the milk the last days drank in that stretch, at most one bottle — he is usually just due a feed, not having a small day), and in bold *Today should end near …*: today so far, plus that, plus what the last days drank after this time of day. Then **Average day …** for comparison. Above the table, **Tummy time & sun per day**: a bar for each of the last 14 days, tummy time at the bottom in teal and sun time stacked on it in gold (the legend under the chart says which is which), with the day's total in minutes on top. Then **Spit-up per day**: the estimated ml of each day's spit-ups, the amount on top (`2×` when two were logged with no amount). **Last 14 days**: one row per day with feeds, bottle, breast minutes, wet, dirty, sleeps, pumps, tummy minutes, sun minutes, spit-ups and their estimated amount; a number under its target is marked. Clicking a row opens that day on Today. Below it the **24-hour rhythm** chart, **Last 7 days** or **Last 14 days** (the switch beside its title; this PC remembers the choice), the oldest day at the top and today at the bottom: feeds as bars by start time (longer bar, longer breast feed), wet and dirty as dots, the night hours shaded, and a dashed line at the time now down every row, so what usually comes next is just to its right. The iPhone's rhythm (Trends → Feeding) has the same order and line and follows the 7/14-day switch at the top of that page. |
 | **Growth** | **Weight for age** on top: the child's weights on China's growth curves (see *The weight-for-age chart* below). Under it every weight, length and head measurement, with the change from birth weight and since the last one, the age, and each weight's percentile and rating. **Add weight** at the top right. Birth weight and sex come from Settings → Child. |
 | **Health** | Medicines and temperatures. Each medicine shows *last given 5 h ago*, which is the question you actually have at 2 a.m. Vitamin D is a medicine named `Vitamin D`. |
-| **Reports** | **Print day sheet** for a chosen day, **Save day sheet** (writes it into Yisen File), **Print daily totals** for a date range, and **Rebuild Baby Log.xlsx**. It also shows where the journal and the output folder are. |
+| **Reports** | **Print day sheet** for a chosen day, **Save day sheet** (writes it into the output folder — Yisen File on the PC), **Print daily totals** for a date range, and **Rebuild Baby Log.xlsx**. It also shows where the journal and the output folder are. |
 | **Settings** | This PC's label, units (ml or oz), **Bottle made in** (ml or oz, for the Made amount only), the −/+ step, the quick amounts (a range, the last ten feeds, or your own list), night hours; Yisen's record (name, born, time of birth, birth weight, and the targets the pediatrician gave you); **Needs check**; **Deleted**. |
 
 ### Logging on the PC
@@ -295,7 +295,8 @@ on iCloud for Windows' next sync (`Baby Log.xlsx` follows a minute or so later).
   so in the log; close Excel and it catches up.
 - **Day sheets** → `Yisen File\Day sheets\<date>.html` when you press **Save day sheet**: a
   printable copy of one day in the hospital's layout. Open it in any browser, from any device
-  that can see the folder.
+  that can see the folder. (A laptop saves its day sheets beside its own workbook, on the
+  laptop — Part 5.)
 - **Settings** → `data\settings.json` in the project folder (the PC's label, units and so on).
   The phones keep theirs on the phone. Beside it, `data\journal-index.json` is the app's memory
   of the journal, so it opens without reading every file again; deleting it loses nothing — the
@@ -355,35 +356,67 @@ changed on this PC itself after the app was built. **Update now** opens a small 
 rebuilds the app; Baby Log closes and opens again by itself in about a minute. Nothing is
 lost: every saved entry is already a file. (`update.bat` still does the same by hand.)
 
-## Part 5 — A second computer
+## Part 5 — A second computer (the laptop)
 
-The app is not tied to one machine. A laptop can run the same thing and the two stay in step,
-because both read and write the same OneDrive folder — the same way the phones do. There is no
-"main" computer.
+The app is not tied to one machine. A Windows laptop runs the same app against the same shared
+iCloud folder, the way the phones do: whatever is logged on the laptop shows up on the PC and the
+phones within a minute or so, and the other way round. It works on its own — the PC may be off,
+and the laptop may be away from home, as long as it is online.
 
-On the laptop, once: install Python (https://www.python.org/downloads/, tick *Add Python to
-PATH*), make sure OneDrive is signed in with the personal account and has finished syncing, then
+On the laptop, once:
 
-```
-git clone https://github.com/RollingShuttle/baby-log.git
-cd baby-log
-python tools/setup_machine.py
-pip install -r requirements.txt
-build_exe.bat
-python tools/make_shortcut.py
-```
+1. **Python and Git.** In PowerShell:
 
-Give it its own label in Settings. Do **not** run `python paper.py` again — it would find the
-child and the entries already there and write nothing, but there is no reason to.
+   ```
+   winget install -e --id Python.Python.3.12
+   winget install -e --id Git.Git
+   ```
 
-Both computers rebuild `Baby Log.xlsx` from the same journal, so it is the same file whichever
-one wrote it last. OneDrive copes with two writers of a small file well enough; if it ever makes
-a *conflicted copy* of `Baby Log.xlsx`, delete the copy — the file is regenerated, nothing in it
-is original.
+   (or from https://www.python.org/downloads/ — tick *Add python.exe to PATH* — and
+   https://git-scm.com). Close PowerShell afterwards so the next window finds them.
+2. **iCloud for Windows** from the Microsoft Store. Sign in with the Apple ID that holds the
+   `baby-log` folder and turn on **iCloud Drive**. When File Explorer shows
+   `iCloud Drive\app data\baby-log` with a file inside its `children` folder, it is ready.
+   Until then `install.bat` stops and says the folder is not on this computer yet — wait a few
+   minutes and run it again.
+3. **The app.** In a new PowerShell window:
 
-**Keeping a machine up to date:** double-click `update.bat` in the project folder. It fetches
-the latest version, reinstalls anything new, closes the app if it is running, rebuilds it and
-refreshes the icon. If there is nothing new it says so and stops.
+   ```
+   git clone https://github.com/RollingShuttle/baby-log.git "$env:USERPROFILE\baby-log"
+   & "$env:USERPROFILE\baby-log\install.bat"
+   ```
+
+   `install.bat` does the rest and says what it is doing in five steps: it finds the shared
+   folder and writes this laptop's `config.yaml`, installs the libraries, builds `Baby Log.exe`
+   (about twenty seconds), puts **Baby Log** on the Desktop and in the Start menu, and opens it.
+   It also marks the folder *Always keep on this device*, so iCloud downloads every entry once
+   and the app never waits on a file still in the cloud. If it stops, the last lines say why;
+   running it again is safe. It writes nothing into the shared folder.
+4. In the app, **Settings → Label (who logs from here)** → whoever uses the laptop →
+   **Save settings**.
+
+Do **not** run `python paper.py` on the laptop, and do not add the child there — the child and
+the paper entries are already in the shared folder.
+
+**`Baby Log.xlsx` has one writer.** The PC keeps writing the shared one in
+`iCloud Drive\app data\baby-log\Yisen File`, which every device can open. The laptop keeps its
+own copy in `Documents\Baby Log` instead (Reports shows the path), and so do the day sheets it
+saves — those stay on the laptop, they are not in iCloud: two computers rebuilding one file in
+iCloud would leave conflicting copies. If the PC is ever retired, open the laptop's
+`config.yaml` in Notepad and set `output_folder` to the journal's `Yisen File` folder, ending in
+`/app data/baby-log/Yisen File` (or delete `config.yaml` and run
+`python tools\setup_machine.py --shared-workbook` in the project folder).
+
+Each computer signs its entries with its own name (`device` in `config.yaml`, `pc-` and four
+letters or digits, chosen by `install.bat`). That is how the PC knows an entry was just changed
+on the laptop: if both have the same entry open and the laptop saves first, the PC's **Save**
+stops with *Updated from another computer — look again* instead of writing over it.
+
+**Keeping a machine up to date:** Settings → *This app* → **Update now**, or double-click
+`update.bat` in the project folder. It fetches the latest version, reinstalls anything new,
+closes the app if it is running, rebuilds it and refreshes the icon. If there is nothing new it
+says so and stops. The laptop gets every change this way; nothing is copied between computers
+by hand.
 
 **Sending a change out (no command line):** double-click `push.bat`. It asks in one line what
 changed (or just press Enter), runs the tests, and puts the change on GitHub — which is where
@@ -430,7 +463,7 @@ it with `update.bat`.
 | The PC window closes at once, or never appears | Read `error.log` in the project folder. |
 | A window saying *The app has been closed* | A leftover window from a copy you quit. Close it and open the app again. |
 | The top-bar pill says `journal?` or is amber | The app cannot read the journal folder, or some files in it are unreadable. Check OneDrive is signed in and not paused; hover the pill for the count. Files mid-download are skipped and retried on their own. |
-| Today shows *Who is this log for?* | The journal has no child. Run `python paper.py` (SETUP Part 3) — or, if the folder is genuinely empty and OneDrive is fine, add the child in that card. |
+| Today shows *Who is this log for?* | The app cannot see the child's file. On a second computer (the laptop) that means iCloud has not brought the folder down yet: wait, and never add the child or run `paper.py` there — that would make a second child. On the first PC with a brand-new, genuinely empty folder: run `python paper.py` (SETUP Part 3) or add the child in that card. |
 | *Rebuild Baby Log.xlsx* says the workbook is open in Excel | Close `Baby Log.xlsx` in Excel and press it again. Writing while Excel holds it would make OneDrive keep two copies. |
 | Phone pill: `Sync failed · 19:03 · tap for details` | Tap it. A network blip clears itself on the next try. `accessDenied` / `serviceReadOnly` on a new setup is the Microsoft provisioning problem in SETUP's troubleshooting. Anything else, tell me the code it shows. |
 | Phone pill: `1 stuck · tap` | OneDrive refused one upload for good (not a signal problem). Settings shows it with **Retry** and **Discard**. Retry first. |

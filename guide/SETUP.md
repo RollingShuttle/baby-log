@@ -160,11 +160,18 @@ python tools/make_shortcut.py
 
 What each one does:
 
-1. **`setup_machine.py`** finds your OneDrive and writes `config.yaml` with the two folders:
-   `OneDrive\Apps\Baby Log` (the journal) and `OneDrive\文档\Yisen File` (the readable files).
-   It creates both if they are missing and pins the journal folder to *Always keep on this
-   device*, so OneDrive never leaves a file as a cloud placeholder the app cannot read.
-   `config.yaml` is not in the repository because those paths contain your username.
+1. **`setup_machine.py`** finds the shared iCloud folder (iCloud for Windows,
+   `iCloud Drive\app data\baby-log` — since 30 Nov 2026; it was the OneDrive app folder before)
+   and writes `config.yaml` with the journal and the readable files' folder. It never creates the
+   journal. On a brand-new setup, make an empty `app data\baby-log` in iCloud Drive first and
+   give its path — `python tools/setup_machine.py "C:\Users\<you>\iCloudDrive\app data\baby-log"`
+   — which makes this computer the writer of the shared workbook (`Yisen File` inside the
+   folder). A folder that already holds a child belongs to a family whose computer writes it, so
+   the readable files go to `Documents\Baby Log` instead; `--shared-workbook` makes this computer
+   the writer anyway (the old one is retired). It also pins the folder to *Always keep on this
+   device*, so iCloud never leaves a file as a placeholder the app has to wait for. `config.yaml` is not in the repository because those
+   paths contain your username. (A second computer — the laptop — runs `install.bat` instead,
+   which does this and the rest: `RUNNING.md`, Part 5.)
 2. **`pip install`** — the four small libraries the app needs.
 3. **`paper.py`** reads the transcribed hospital sheet (`tools/paper_sheet.json`) and writes it
    into the journal: Yisen, born 21 Sep 2026, and the 18 feeds and 19 diapers from the first
@@ -238,7 +245,7 @@ up after the next sign-in. The number in the pill is how many entries are waitin
 | The phone still shows an old version after a push | Wait ten minutes — GitHub keeps every file that long — then open the app: it says *New version ready* with **Reload**. Settings → Sync shows *Phone app vN*, the number in `docs/sw.js`, so you can check. (Before v8 the phone had to be closed and reopened twice instead.) |
 | The PC says `Who is this log for?` | The journal has no child. Run `python paper.py` (Part 3). |
 | The PC window never appears | Read `error.log` in the project folder; the reason is written there. |
-| `OneDrive\Apps\Baby Log` is not in File Explorer | Normal until something writes to it. Run `python tools/setup_machine.py`, which creates it. |
+| `setup_machine.py` or `install.bat` says the shared baby-log folder is not on this computer yet | iCloud for Windows is not signed in, iCloud Drive is off, or it has not brought `app data\baby-log` down yet. Wait until File Explorer shows a file inside its `children` folder, then run it again. A brand-new family's folder is empty: give its path (Part 3, item 1). |
 | A phone signed in with the work account by mistake | Settings → **Sign out**, then sign in again and watch which account the Microsoft page offers. Nothing from that session was written anywhere reachable. |
 
 ### The first-sign-in problem on new AppFolder-only apps

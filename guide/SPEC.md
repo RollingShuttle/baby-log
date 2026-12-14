@@ -64,16 +64,17 @@ baby-logging/
   config.yaml             machine paths only                                     (gitignored)
   config.example.yaml     the template (§6.1 lists its keys)
   requirements.txt        openpyxl, PyYAML, Flask, pystray (same pins as whiskey)
-  run.bat  update.bat  build_exe.bat   icon.ico
+  run.bat  update.bat  build_exe.bat  install.bat   icon.ico
   static/                 the PC front end (bundled into the exe)
     index.html  style.css  app.js  print.css  icon.ico  icon-180.png
   docs/                   the iPhone client — GitHub Pages serves only / or /docs
     index.html  style.css  config.js  core.js  graph.js  store.js  sync.js  app.js
     sw.js  manifest.webmanifest  icon-180.png
   tests/                  test_store.py  test_core.py  test_app.py  test_rollup.py  test_paper.py
-                          test_launch.py  test_update.py  test_setup_machine.py  test_phone.py  test_sync.py
+                          test_launch.py  test_update.py  test_setup_machine.py  test_install.py
+                          test_make_shortcut.py  test_phone.py  test_sync.py
                           fixtures/data_cases.json
-  tools/                  setup_machine.py  make_shortcut.py  update.py  paper_sheet.json
+  tools/                  setup_machine.py  install.py  make_shortcut.py  update.py  paper_sheet.json
   guide/                  SPEC.md (this)  SETUP.md  RUNNING.md
   data/                   settings.json, journal-index.json, backups/            (gitignored)
 ```
@@ -172,8 +173,10 @@ preserved by readers.
   It is carried unchanged through every later revision unless the editor changes it explicitly (the
   editor shows it as a field). `edited_by` is the label of the device writing the revision (`null`
   on revision 1). `device`, `entered_from`, `edited_by` and `created_at` are re-stamped on every
-  revision. `device` is `pc` on the PC, `d-<rand4>` on a phone (minted once, kept in settings),
-  `paper` for the import. `entered_from` is `pc`, `phone` or `paper`.
+  revision. `device` is `pc` on the first PC and `pc-<rand4>` on any other computer
+  (`config.yaml: device`, minted by `setup_machine.py`; the PC page's stale-save check compares
+  against its own), `d-<rand4>` on a phone (minted once, kept in settings), `paper` for the
+  import. `entered_from` is `pc`, `phone` or `paper`.
 - `type` is one of `feed diaper sleep pump growth health note tummy spitup`. A revision may change `type` (the
   editor's **Change type…**) and `child_id`; `data` is then validated against the new type.
 
@@ -384,7 +387,8 @@ created outside that folder. `app.py` also exposes `STATIC_DIR` and `CORE_JS`, a
 calls `create_app(config_path)` exactly as whiskey's does.
 
 `config.example.yaml` has exactly: `paths.app_folder`, `paths.output_folder`, `paths.local_data`
-(`./data`), `paths.backups` (`./data/backups`), `paths.backup_keep` (30), `server.host`,
+(`./data`), `paths.backups` (`./data/backups`), `paths.backup_keep` (30), `device` (`pc`; see
+§3.2), `server.host`,
 `server.port` (8766), `server.bind_lan` (false), `auth.client_id`, `auth.authority`,
 `auth.scopes`, `auth.redirect_uri_dev`, `auth.redirect_uri_prod`. The device label is never in
 config.yaml. `test_setup_machine.py` asserts the generated `config.yaml` has the same key set.
@@ -520,11 +524,24 @@ icon name `baby_log`, tooltip `Baby Log`; port 8766; `run.bat`'s minimised conso
 `Baby Log launcher` (distinct from the window title on purpose); `static/icon.ico` present
 because the tray reads `app_mod.STATIC_DIR / "icon.ico"`; `update.py` clone URL
 `https://github.com/RollingShuttle/baby-log.git` (placeholder until the repo exists). Env var
-`BABY_LOG_APP_FOLDER` belongs to store/app/rollup, not the launcher. `setup_machine.py` finds
-OneDrive, writes `paths.app_folder = <OneDrive>/Apps/Baby Log` and
-`paths.output_folder = <OneDrive>/文档/Yisen File`, creates both if missing, and (best effort,
-Windows only) pins the app folder with `attrib +P /S /D` so Files On-Demand never leaves
-placeholders. Keep whiskey's rule that the tests assert `update.py`'s build flags match
+`BABY_LOG_APP_FOLDER` belongs to store/app/rollup, not the launcher. `setup_machine.py` (since
+14 Dec 2026, after the move to iCloud) looks in `%USERPROFILE%\iCloudDrive` (and the home
+folder's) for `app data/baby-log`, else the shallowest folder within three levels; either counts
+only once it has `events/` and a child's file in `children/` (iCloud lists folders before their
+files, and a computer set up from that half would offer to create a rival child). A brand-new,
+empty journal is given as the one path argument; it is never created here. `paths.output_folder`
+is `<Documents>/Baby Log` (the shell's Documents folder, which OneDrive's folder backup may have
+moved) whenever the journal already has a child or a `Yisen File/Baby Log.xlsx` — that family has
+a computer writing the shared workbook, and whether the workbook is listed yet is a race — and
+`<journal>/Yisen File` only for a brand-new journal or with `--shared-workbook`: one writer per
+file in iCloud. Nothing is written into the journal (the app makes Yisen File on its first
+build). Every config gets `device: pc-<rand4>` (§3.2). It pins the journal (best effort) with
+`attrib +P <journal>` and `attrib +P /S /D <journal>\*` — `/S /D <folder>` alone looks for
+items of that name under the parent and pins none of the files. `tools/install.py` (`install.bat`) sets a second
+Windows computer up in one go: Python ≥ 3.10 or stop, warn without Git, then config.yaml →
+`pip install -r requirements.txt` → the build when `bundle.is_stale` → `make_shortcut.py`
+(the Desktop from the shell, not `%USERPROFILE%\Desktop`) → open the app; the first failure
+stops the rest, and it never runs `paper.py`. Keep whiskey's rule that the tests assert `update.py`'s build flags match
 `build_exe.bat` (both `--add-data` flags, §2).
 
 ---
@@ -854,5 +871,6 @@ bundles for faster phone catch-up, a read-only view for others, Graph delta sync
 2. GitHub: new repository, push, Pages from `main` `/docs`.
 3. PC first: `python tools/setup_machine.py`, `pip install -r requirements.txt`, `python paper.py`
    (creates Yisen and the first three days), `build_exe.bat`, `python tools/make_shortcut.py`.
+   Any further Windows computer: clone, then `install.bat` (RUNNING.md, Part 5).
 4. Both iPhones: Safari → the Pages URL → Add to Home Screen → open → choose Dad/Mom → Settings →
    Sign in with the owner's Microsoft account, answer **Yes** to "Stay signed in?".

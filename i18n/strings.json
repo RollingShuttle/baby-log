@@ -1029,6 +1029,11 @@
       "where": "whose(): the other parent's phone",
       "zh-Hans": "{name}的手机"
     },
+    "device.otherPc": {
+      "en": "another computer",
+      "where": "whose() on the PC: a change made on the other computer (the laptop, or the PC seen from the laptop)",
+      "zh-Hans": "另一台电脑"
+    },
     "device.otherPhone": {
       "en": "the other's phone",
       "where": "whose() on the PC when the record names nobody",
@@ -2420,9 +2425,9 @@
       "zh-Hans": "保存日记录表"
     },
     "reports.saveWrites": {
-      "en": "Save writes {path} into Yisen File.",
-      "where": "Reports: the note under Save day sheet; {path} is Day sheets/<date>.html",
-      "zh-Hans": "“保存”会把 {path} 写入 Yisen File。"
+      "en": "Save writes {path} into {folder}.",
+      "where": "Reports: the note under Save day sheet; {path} is Day sheets/<date>.html, {folder} the output folder's full path",
+      "zh-Hans": "“保存”会把 {path} 写入 {folder}。"
     },
     "reports.to": {
       "en": "To",

@@ -62,7 +62,7 @@ class AppCase(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def write_config(self, **over):
+    def write_config(self, device=None, **over):
         paths = {"app_folder": str(self.tmp / "cfg-journal"),
                  "output_folder": str(self.tmp / "cfg-out"),
                  "local_data": str(self.tmp / "cfg-data"),
@@ -70,6 +70,8 @@ class AppCase(unittest.TestCase):
         paths.update(over)
         lines = ["paths:"] + [f"  {k}: {json.dumps(v)}" for k, v in paths.items()]
         lines += ["server:", "  host: \"127.0.0.1\"", "  port: 8766", "  bind_lan: false"]
+        if device is not None:
+            lines.append(f"device: {json.dumps(device)}")
         self.cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def make_app(self, **kw):
@@ -214,7 +216,8 @@ class TestConfig(AppCase):
     def test_envelope_before_any_child(self):
         d = self.c.get("/api/config").get_json()
         self.assertEqual(set(d), {"ok", "child", "children", "settings", "version", "app_folder",
-                                  "output_folder", "label"})
+                                  "output_folder", "label", "device"})
+        self.assertEqual(d["device"], "pc", "a config without the key is the first PC")
         self.assertTrue(d["ok"])
         self.assertIsNone(d["child"])
         self.assertEqual(d["children"], [])
@@ -222,6 +225,29 @@ class TestConfig(AppCase):
         self.assertEqual(Path(d["app_folder"]), self.journal_dir)
         self.assertEqual(Path(d["output_folder"]), self.out)
         self.assertEqual(d["label"], "")
+
+    def test_a_second_computer_signs_with_its_own_device(self):
+        """The laptop's config carries pc-<4hex>; every write it makes says so, still entered
+        from a PC, and the page is told the name to compare against (movedElsewhere)."""
+        self.write_config(device="pc-ab12")
+        a = self.make_app()
+        c = a.test_client()
+        self.assertEqual(c.get("/api/config").get_json()["device"], "pc-ab12")
+        kid = c.post("/api/children", json={"name": "Yisen", "born": "2026-09-21"}).get_json()["child"]
+        self.assertEqual(kid["device"], "pc-ab12")
+        ev = c.post("/api/event", json={"type": "diaper", "time": T1, "end": None,
+                                        "data": {"wet": True, "dirty": False}}).get_json()["event"]
+        self.assertEqual((ev["device"], ev["entered_from"]), ("pc-ab12", "pc"))
+        gone = c.delete(f"/api/event/{ev['event_id']}", json={}).get_json()["event"]
+        self.assertEqual((gone["device"], gone["entered_from"]), ("pc-ab12", "pc"))
+        back = c.post(f"/api/event/{ev['event_id']}/restore", json={}).get_json()["event"]
+        self.assertEqual((back["device"], back["entered_from"]), ("pc-ab12", "pc"))
+
+    def test_a_malformed_device_stops_the_start(self):
+        for bad in ("laptop", "d-1234", "pc-ABCD", "pc-12345", 7):
+            self.write_config(device=bad)
+            with self.assertRaises(RuntimeError, msg=repr(bad)):
+                self.make_app()
 
     def test_child_and_label_appear_once_set(self):
         kid = self.child()

@@ -698,7 +698,8 @@ class Journal:
         if edited_by is not None and not isinstance(edited_by, str):
             raise ValueError("edited_by must be a string or null")
         if entered_from is None:
-            entered_from = "pc" if device == "pc" else "phone"
+            # "pc" is the first PC; any other computer signs "pc-" and 4 hex (app.DEVICE_RE).
+            entered_from = "pc" if device == "pc" or device.startswith("pc-") else "phone"
         if entered_from not in ENTERED_FROM:
             raise ValueError(f"entered_from must be one of {', '.join(ENTERED_FROM)}")
         rec.update(device=device, edited_by=edited_by, entered_from=entered_from,

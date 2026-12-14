@@ -25,9 +25,26 @@ def target():
     return EXE if EXE.exists() else BAT
 
 
+CSIDL_DESKTOPDIRECTORY = 0x10
+
+
+def desktop_folder():
+    """The Desktop Explorer shows. OneDrive's folder backup moves it into OneDrive on many
+    laptops, and an icon in %USERPROFILE%\\Desktop then lands where nobody sees it."""
+    if os.name == "nt":
+        try:
+            import ctypes
+            buf = ctypes.create_unicode_buffer(260)
+            if ctypes.windll.shell32.SHGetFolderPathW(None, CSIDL_DESKTOPDIRECTORY, None, 0,
+                                                      buf) == 0 and buf.value:
+                return Path(buf.value)
+        except Exception:                      # noqa: BLE001 — the plain guess below still works
+            pass
+    return Path(os.environ.get("USERPROFILE", Path.home())) / "Desktop"
+
+
 def destinations():
-    home = Path(os.environ.get("USERPROFILE", Path.home()))
-    yield home / "Desktop" / NAME
+    yield desktop_folder() / NAME
     appdata = os.environ.get("APPDATA")
     if appdata:
         yield Path(appdata) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / NAME

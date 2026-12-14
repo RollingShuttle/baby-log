@@ -358,3 +358,26 @@ keeps the index in `data/journal-index.json` (the app passes it; `store.py` and 
 write nothing): 0.05 s and no file opened on a start with nothing new. `launch.py` imports `app`
 on first use (`_app()`), so the second copy a Desktop click starts while the app sits in the tray
 only asks for the window: `import launch` 0.08 s instead of 0.67.
+
+**14 Dec 2026 — the laptop.** The owner wants the PC app on a Windows laptop too, running on its
+own against the shared iCloud folder (owner's choice over opening the PC's app across the home
+network). `install.bat` → `tools/install.py` does it in one go after Python, Git and iCloud for
+Windows are installed by hand (RUNNING.md, Part 5): config.yaml first (so a missing folder stops
+before the library download), libraries, the build when stale, icons, open. `setup_machine.py`
+now finds `iCloudDrive/app data/baby-log` (or a folder within three levels), but only once it has
+`events/` and a child's file in `children/` — iCloud lists folders before files, and a half-synced
+set-up would offer a rival child. A brand-new empty journal is passed as the path argument. A
+journal that has a child gets its own workbook in `<Documents>/Baby Log` (one writer per file
+in iCloud, owner's choice); the shared `Yisen File` is only for a brand-new journal or
+`--shared-workbook`. Deciding by "is Baby Log.xlsx there yet" was a race the review caught.
+Setup writes nothing into the journal. **Each computer has its own `device`**
+(`config.yaml`, `pc-<4hex>`; the first PC's config has none and stays `pc`): with both signing
+`pc`, the PC page's `movedElsewhere` took the laptop's newer revision for its own and saved over
+it. `/api/config` serves it, `whose()` says "another computer". The journal is pinned with
+`attrib +P <journal>` + `attrib +P /S /D <journal>\*` (`/S /D <journal>` alone pins only folders
+of that name under the parent). `make_shortcut.py` and the Documents lookup ask the
+shell (`SHGetFolderPathW`), because OneDrive's folder backup moves both on many laptops.
+Rehearsed on this PC in a sandbox (fake `USERPROFILE`, a copy of the journal, a placeholder
+workbook): the install built the exe, which served all 2,175 files headless and wrote its
+workbook to the sandbox's Documents, leaving the shared one alone. Reviewed by a six-agent
+workflow (three finders, a skeptic each); its confirmed findings are the fixes above.

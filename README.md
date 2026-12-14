@@ -42,9 +42,9 @@ static/                 the PC front end, bundled into the exe
 docs/                   the iPhone client (GitHub Pages serves only / or /docs)
 tests/                  one file per module — python tests/test_<module>.py
 tests/fixtures/         data_cases.json, the shared validation fixture
-tools/                  scripts run by hand: setup_machine, make_shortcut, update; paper_sheet.json
+tools/                  scripts run by hand: setup_machine, install, make_shortcut, update; paper_sheet.json
 guide/                  SPEC.md, SETUP.md, RUNNING.md
-run.bat update.bat push.bat build_exe.bat   the things you double-click
+run.bat update.bat push.bat build_exe.bat install.bat   the things you double-click
 ```
 
 ## Modules
@@ -60,7 +60,7 @@ run.bat update.bat push.bat build_exe.bat   the things you double-click
 | `static/` | the PC front end — `index.html`, `app.js`, `style.css`, `print.css` | — (via `test_app.py`) |
 | `docs/graph.js` `store.js` `sync.js` | MSAL + Graph transport, IndexedDB store and upload queue, the flush/pull loop | `tests/test_sync.py` |
 | `docs/index.html` `app.js` `style.css` `sw.js` | the phone screens, service worker, manifest | `tests/test_phone.py` |
-| `tools/` | `setup_machine.py`, `make_shortcut.py`, `update.py` | `tests/test_setup_machine.py`, `tests/test_update.py` |
+| `tools/` | `setup_machine.py`, `install.py`, `make_shortcut.py`, `update.py` | `tests/test_setup_machine.py`, `tests/test_install.py`, `tests/test_make_shortcut.py`, `tests/test_update.py` |
 
 Node is not on PATH on the build machine; `tests/_node.py` finds Adobe's bundled Node 16 for the
 JS tests and the suite skips them cleanly when none exists.
@@ -91,7 +91,9 @@ python paper.py                      # once: the child and the first three days 
 python launch.py                     # start it and open its own window
 ```
 
-For the desktop version, build it once and make an icon for it:
+Another Windows computer (a laptop): install Python, Git and iCloud for Windows, clone, then
+double-click `install.bat` — [guide/RUNNING.md](guide/RUNNING.md), Part 5. By hand, for the
+desktop version, build it once and make an icon for it:
 
 ```
 build_exe.bat                        # -> "Baby Log.exe", no console window
