@@ -296,10 +296,37 @@ def window_command(browser, url, profile_dir):
     ]
 
 
+# The profile folder's name is this app's taskbar button. Windows groups Edge --app windows by
+# MSEdge.<host>_<path>.<folder name>.Default — the port is not in it — so the whiskey apps and
+# this one, all at 127.0.0.1 with a folder called "window", were one button. Only ASCII
+# letters, digits and dots survive into the identity, and past twelve characters the middle of
+# the name is cut out: keep it short, plain, and no other app's (EDGE-WINDOW-CHANGES.md, entry 1).
+PROFILE_NAME = "BabyLog"
+OLD_PROFILE_NAME = "window"
+
+
 def profile_path():
-    """Kept out of the project folder; it is browser scratch, not part of the app."""
+    """Kept out of the project folder; it is browser scratch, not part of the app. No side
+    effects: tests call it with the real %LOCALAPPDATA%."""
     base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
-    return Path(base) / "BabyLog" / "window"
+    return Path(base) / "BabyLog" / PROFILE_NAME
+
+
+def carry_profile(old, new):
+    """The folder to open the window on: `new`, bringing `old` with it if that is all there is.
+
+    The old folder holds the window's size and place and the page's own storage — the language,
+    the Bulk entry draft, the last diaper for the 2-minute rule — so it is renamed, never left
+    behind and never deleted. A folder a browser has not finished letting go of cannot be
+    renamed; it is used as it stands for this run and moved at the next start.
+    """
+    if new.exists() or not old.exists():
+        return new
+    try:
+        old.rename(new)
+    except OSError:
+        return old
+    return new
 
 
 def serve(application, host, port):
@@ -378,6 +405,7 @@ def open_window(url):
         webbrowser.open(url)
         return False
     profile = profile_path()
+    profile = carry_profile(profile.with_name(OLD_PROFILE_NAME), profile)
     profile.mkdir(parents=True, exist_ok=True)
     subprocess.Popen(window_command(browser, url, str(profile)))
     return True

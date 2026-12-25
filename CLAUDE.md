@@ -116,7 +116,7 @@ Also built: the phone screens `docs/{index.html,style.css,app.js}` + `tests/test
 bumps `docs/sw.js` when docs/ changed, runs the suite, commits under the noreply identity,
 pushes), `tools/{setup_machine,make_shortcut,update}.py` and their tests
 (ported from whiskey with the names changed: title `Baby Log`, exe `Baby Log.exe`, mutex
-`Local\BabyLog.%d`, Edge profile `BabyLog\window`, tray `baby_log`, launcher console
+`Local\BabyLog.%d`, Edge profile `BabyLog\window` (now `BabyLog\BabyLog`, see 25 Dec 2026), tray `baby_log`, launcher console
 `Baby Log launcher`, clone URL `https://github.com/RollingShuttle/baby-log.git` as a placeholder
 until the repository exists).
 
@@ -381,3 +381,13 @@ Rehearsed on this PC in a sandbox (fake `USERPROFILE`, a copy of the journal, a 
 workbook): the install built the exe, which served all 2,175 files headless and wrote its
 workbook to the sandbox's Documents, leaving the shared one alone. Reviewed by a six-agent
 workflow (three finders, a skeptic each); its confirmed findings are the fixes above.
+
+**25 Dec 2026 — its own taskbar button.** Windows groups Edge `--app` windows by
+`MSEdge.<host>_<path>.<profile folder name>.Default`; the port is not in it, so this app and the
+whiskey apps, all at 127.0.0.1 with a profile folder called `window`, shared one button.
+`launch.PROFILE_NAME = "BabyLog"` (ASCII, at most twelve characters, no other app's: the whiskey
+book is `TastingBook`, the monitor `WhiskeyMon`), so the folder is `%LOCALAPPDATA%\BabyLog\BabyLog`;
+`carry_profile` renames the old `window` folder on the first start (it holds the window's place
+and the page's `localStorage` — language, Bulk entry draft, last diaper), uses it as it stands if
+Edge still holds it, and never deletes it. `profile_path()` has no side effects. The running log of
+these Edge-window changes is `E:\Claude Code\work-time-keeping\EDGE-WINDOW-CHANGES.md`.

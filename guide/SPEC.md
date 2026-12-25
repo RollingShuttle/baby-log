@@ -519,7 +519,10 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
 Port whiskey's `launch.py`, `run.bat`, `build_exe.bat`, `update.bat`, `tools/update.py`,
 `tools/setup_machine.py`, `tools/make_shortcut.py` and their tests **with the names changed and
 nothing else** (the port map is in the workflow scout report): window title and `<title>`
-`Baby Log`; exe `Baby Log.exe`; mutex `Local\BabyLog.%d`; Edge profile dir `BabyLog\window`; tray
+`Baby Log`; exe `Baby Log.exe`; mutex `Local\BabyLog.%d`; Edge profile dir `BabyLog\BabyLog` (`launch.PROFILE_NAME`; it was
+`BabyLog\window` until 25 Dec 2026 and `carry_profile` renames the old one on the first start —
+the folder's name is the window's taskbar identity, so it must be ASCII, at most twelve
+characters and no other app's; `E:\Claude Code\work-time-keeping\EDGE-WINDOW-CHANGES.md`, entry 1); tray
 icon name `baby_log`, tooltip `Baby Log`; port 8766; `run.bat`'s minimised console titled
 `Baby Log launcher` (distinct from the window title on purpose); `static/icon.ico` present
 because the tray reads `app_mod.STATIC_DIR / "icon.ico"`; `update.py` clone URL

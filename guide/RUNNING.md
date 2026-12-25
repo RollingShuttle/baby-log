@@ -58,6 +58,9 @@ window — no address bar, no tabs, and no black console window behind it.
 - **To actually quit**, right-click that small icon → **Quit**.
 - Baby Log runs once, like any program. Double-clicking the icon again does not open a second
   copy or a second window; it brings the existing window to the front (in English or Chinese).
+- The window has its own button on the taskbar with the Baby Log icon, apart from the whiskey
+  apps' windows (since 25 Dec 2026; they used to share one button). If the old shared button was
+  pinned, unpin it and pin the new one.
   If the app is opened anywhere else as well — a browser tab at `http://127.0.0.1:8766`, an old
   window — only one page works: the others are covered with *Baby Log is open in another
   window* (宝宝日志已经在另一个窗口打开) and stop refreshing. **Use this window** (改用这个窗口)

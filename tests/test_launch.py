@@ -79,6 +79,86 @@ class TestWindowCommand(unittest.TestCase):
         self.assertIn("BabyLog", launch.profile_path().parts)
 
 
+class TestTaskbarIdentity(unittest.TestCase):
+    """Windows groups taskbar buttons by MSEdge.<host>_<path>.<profile folder>.Default. Three apps
+    with a folder called "window" at 127.0.0.1 were one button (EDGE-WINDOW-CHANGES.md, entry 1)."""
+
+    def test_the_folder_is_named_for_this_app(self):
+        name = launch.profile_path().name
+        self.assertNotEqual(name.lower(), "window")
+        self.assertEqual(name, launch.PROFILE_NAME)
+
+    def test_the_name_survives_into_the_identity_whole(self):
+        """Only ASCII letters, digits and dots are kept, and the folder name joined to ".Default"
+        is cut to twenty characters from the middle — so twelve is the longest name left alone."""
+        name = launch.PROFILE_NAME
+        self.assertTrue(name.isascii() and name.isalnum(), name)
+        self.assertLessEqual(len(name), 12)
+
+    def test_the_name_is_no_other_apps(self):
+        """The whiskey book took TastingBook; WhiskeyMon is the monitor's. Case is ignored, as
+        the parent folder is: only the name reaches the identity."""
+        self.assertNotIn(launch.PROFILE_NAME.lower(), {"tastingbook", "whiskeymon", "window"})
+
+    def test_the_window_is_opened_on_the_carried_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new = Path(tmp) / "BabyLog" / launch.PROFILE_NAME
+            old = new.with_name(launch.OLD_PROFILE_NAME)
+            old.mkdir(parents=True)
+            (old / "Preferences").write_text("kept", encoding="utf-8")
+            with mock.patch.object(launch, "profile_path", return_value=new), \
+                 mock.patch.object(launch, "find_browser", return_value="msedge.exe"), \
+                 mock.patch.object(launch.subprocess, "Popen") as popen:
+                self.assertTrue(launch.open_window("http://127.0.0.1:8766"))
+            self.assertIn(f"--user-data-dir={new}", popen.call_args[0][0])
+            self.assertEqual((new / "Preferences").read_text(encoding="utf-8"), "kept")
+            self.assertFalse(old.exists())
+
+    def test_a_first_start_opens_on_a_fresh_folder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            new = Path(tmp) / "BabyLog" / launch.PROFILE_NAME
+            with mock.patch.object(launch, "profile_path", return_value=new), \
+                 mock.patch.object(launch, "find_browser", return_value="msedge.exe"), \
+                 mock.patch.object(launch.subprocess, "Popen") as popen:
+                self.assertTrue(launch.open_window("http://127.0.0.1:8766"))
+            self.assertIn(f"--user-data-dir={new}", popen.call_args[0][0])
+            self.assertTrue(new.is_dir())
+            self.assertFalse(new.with_name(launch.OLD_PROFILE_NAME).exists())
+
+
+class TestCarryProfile(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.old = Path(self._tmp.name) / "window"
+        self.new = Path(self._tmp.name) / "BabyLog"
+
+    def test_a_first_start_has_nothing_to_carry(self):
+        self.assertEqual(launch.carry_profile(self.old, self.new), self.new)
+        self.assertFalse(self.new.exists())
+
+    def test_the_old_folder_is_renamed_with_what_it_holds(self):
+        self.old.mkdir()
+        (self.old / "Local State").write_text("x", encoding="utf-8")
+        self.assertEqual(launch.carry_profile(self.old, self.new), self.new)
+        self.assertEqual((self.new / "Local State").read_text(encoding="utf-8"), "x")
+        self.assertFalse(self.old.exists())
+
+    def test_a_new_folder_already_there_is_never_overwritten(self):
+        self.old.mkdir()
+        self.new.mkdir()
+        (self.new / "mine").write_text("new", encoding="utf-8")
+        self.assertEqual(launch.carry_profile(self.old, self.new), self.new)
+        self.assertEqual((self.new / "mine").read_text(encoding="utf-8"), "new")
+        self.assertTrue(self.old.exists())
+
+    def test_a_folder_still_in_use_is_used_as_it_stands(self):
+        self.old.mkdir()
+        with mock.patch.object(Path, "rename", side_effect=PermissionError("in use")):
+            self.assertEqual(launch.carry_profile(self.old, self.new), self.old)
+        self.assertTrue(self.old.exists())
+
+
 class TestPortProbe(unittest.TestCase):
     """A listener that accepts, like a real server. One that only binds fills its backlog after
     a probe or two and then refuses, which is a property of the fake and not of the code."""
