@@ -79,6 +79,9 @@ const out = {
   feedLine: t("70 ml formula · Enfamil · made 90 ml, left 20 ml"),
   intake: [t("Due since the last feed at 07:30, at the usual pace: about 105 ml"),
     t("Today should end near 876 ml: about 626 ml more")],
+  withDays: [t("2 mo 28 d (89 days)"), t("2 months 3 weeks (95 days)"), t("3 weeks 2 days (23 days)"),
+    t("Latest weight · 2026年12月19日 周六 · 2 mo 28 d (89 days)"),
+    t("2026年12月19日 周六 · 2 mo 28 d (89 days) · 6.50 kg")],
 };
 console.log(JSON.stringify(out));
 """
@@ -105,6 +108,11 @@ class TestUnderNode(unittest.TestCase):
         self.assertEqual(got["zhDayTime"], "2026年11月13日 周五 21:02")
         # Texts joined with " · " (6 Dec 2026): piece by piece, not one placeholder to the end.
         kg, cm = zh("amount.kg"), zh("amount.cm")
+        # An age with its whole days beside it (25 Dec 2026): the age inside is translated too,
+        # alone, in the growth line's dotted template, and in the chart's tooltip.
+        self.assertEqual(got["withDays"], ["2个月28天（89天）", "2个月3周（95天）", "3周2天（23天）",
+                                           "最近一次体重 · 2026年12月19日 周六 · 2个月28天（89天）",
+                                           "2026年12月19日 周六 · 2个月28天（89天） · 6.50 千克"])
         self.assertEqual(got["growthLine"], " · ".join([
             zh("describe.weight").replace("{weight}", kg.replace("{n}", "5.2")),
             zh("describe.length").replace("{length}", cm.replace("{n}", "59.7")),

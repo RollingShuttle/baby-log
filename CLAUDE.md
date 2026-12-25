@@ -391,3 +391,12 @@ book is `TastingBook`, the monitor `WhiskeyMon`), so the folder is `%LOCALAPPDAT
 and the page's `localStorage` — language, Bulk entry draft, last diaper), uses it as it stands if
 Edge still holds it, and never deletes it. `profile_path()` has no side effects. The running log of
 these Edge-window changes is `E:\Claude Code\work-time-keeping\EDGE-WINDOW-CHANGES.md`.
+
+**25 Dec 2026, later — the age in days.** Every age in weeks or months also shows the whole days,
+from two weeks on: "3 months (95 days)" under the name, "2 mo 28 d (89 days)" on the Growth
+screen and its chart (owner's request; Chinese 3个月（95天）). One template `age.withDays`
+"{age} ({n} days)" → "{age}（{n}天）", so the PC's translator handles the age inside it, alone and
+in the dotted "Latest weight · {date} · {age}". `Growth.ageDays` (growth.js, new; Growth.swift
+already had it) is the count, calendar days as `ageMonths` uses; `Core.ageText` is unchanged
+(docs/ stays frozen) — app.js's `withDays` adds the days. The iPhone's header now counts its days
+with `Growth.ageDays` too, not seconds / 86400.

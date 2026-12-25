@@ -605,12 +605,18 @@ final class AppModel: ObservableObject {
                 S("now.wetTotal", ["n": String(wet)]),
                 S("now.dirtyTotal", ["n": String(dirty)])].joined(separator: " · ")
     }
+    /// The header's age; from two weeks on with the whole days beside it, "2个月3周（95天）"
+    /// (owner's request, 25 Dec 2026). Days are counted on the calendar, as Growth.ageDays does
+    /// for the chart, so a daylight-saving night cannot make the two disagree.
     var ageText: String {
-        guard let born = child?.string("born"), let b = Names.dateOfDay(born) else { return "" }
-        let days = max(0, Int(Date().timeIntervalSince(b) / 86400))
+        guard let born = child?.string("born"),
+              let counted = Growth.ageDays(born: born, day: Names.dayOf(Date())) else { return "" }
+        let days = max(0, counted)
         if days < 14 { return SP("age.daysOld", days) }
-        if days < 91 { return S("age.weeksDays", ["w": String(days / 7), "d": String(days % 7)]) }
-        return S("age.monthsWeeks", ["m": String(days / 30), "w": String((days % 30) / 7)])
+        let age = days < 91
+            ? S("age.weeksDays", ["w": String(days / 7), "d": String(days % 7)])
+            : S("age.monthsWeeks", ["m": String(days / 30), "w": String((days % 30) / 7)])
+        return S("age.withDays", ["age": age, "n": String(days)])
     }
 
     /// The weight-for-age chart's points: the birth weight on the birth day, then every
@@ -644,11 +650,14 @@ final class AppModel: ObservableObject {
         }
         return WeightChart(sex: sex, points: points)
     }
-    /// "23 days old" in the first month, then "1 mo 23 d": calendar months from the birth day.
+    /// "23 days old" in the first month, then "1 mo 23 d (54 days)": calendar months from the
+    /// birth day, and the whole days beside them (the PC's growthAge).
     private func growthAgeText(born: String, day: String) -> String {
         guard let parts = Growth.ageParts(born: born, day: day) else { return "" }
         if parts.months == 0 { return SP("growth.ageDays", parts.days) }
-        return S("growth.ageMonthsDays", ["m": String(parts.months), "d": String(parts.days)])
+        let age = S("growth.ageMonthsDays", ["m": String(parts.months), "d": String(parts.days)])
+        guard let days = Growth.ageDays(born: born, day: day) else { return age }
+        return S("age.withDays", ["age": age, "n": String(days)])
     }
 
     /// Hours since local midnight of a record's start, read off the time string itself (the

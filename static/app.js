@@ -394,7 +394,8 @@ async function afterWrite() {
 function renderTopbar() {
   const c = state.child;
   document.getElementById("child-name").textContent = c ? c.name : "Baby Log";
-  document.getElementById("child-age").textContent = c && c.born ? Core.ageText(c.born, new Date()) : "";
+  document.getElementById("child-age").textContent = c && c.born
+    ? withDays(Core.ageText(c.born, new Date()), Growth.ageDays(c.born, Core.isoLocal().slice(0, 10))) : "";
   const chooser = document.getElementById("child-chooser");
   chooser.hidden = state.children.length < 2;
   if (!chooser.hidden) {
@@ -2196,11 +2197,18 @@ function growthStd() {
 
 const growthSex = (child) => (child && (child.sex === "boy" || child.sex === "girl") ? child.sex : null);
 
-/** "24 days old" in the first month, then "1 mo 24 d"; null before birth. */
+/** The age in whole days beside one in weeks or months — "2 mo 28 d (89 days)", owner's request
+    25 Dec 2026 — from two weeks on; younger, the age is already in days. One text, so the
+    strings.json template "{age} ({n} days)" translates it whole, the age inside it as well. */
+function withDays(text, days) {
+  return days != null && days >= 14 ? `${text} (${days} days)` : text;
+}
+
+/** "24 days old" in the first month, then "1 mo 24 d (55 days)"; null before birth. */
 function growthAge(born, day) {
   const p = Growth.ageParts(born, day);
   if (!p) return null;
-  if (p.m) return `${p.m} mo ${p.d} d`;
+  if (p.m) return withDays(`${p.m} mo ${p.d} d`, Growth.ageDays(born, day));
   return p.d === 1 ? `${p.d} day old` : `${p.d} days old`;
 }
 

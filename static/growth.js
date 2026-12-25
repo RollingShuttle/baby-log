@@ -15,12 +15,19 @@
     return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
   }
 
-  /** Months between two dates as whole days / 30.4375; null before birth. */
-  function ageMonths(born, day) {
+  /** Whole days between two dates (the age shown beside months and days: "2 mo 28 d (89 days)");
+      null before birth. Growth.swift ageDays is the same count. */
+  function ageDays(born, day) {
     const b = utcDay(born), t = utcDay(day);
     if (b === null || t === null) return null;
     const d = Math.round((t - b) / DAY);
-    return d < 0 ? null : d / DAYS_PER_MONTH;
+    return d < 0 ? null : d;
+  }
+
+  /** Months between two dates as whole days / 30.4375; null before birth. */
+  function ageMonths(born, day) {
+    const d = ageDays(born, day);
+    return d === null ? null : d / DAYS_PER_MONTH;
   }
 
   /** Whole calendar months since birth, anchored on the birth's day of the month, and the days
@@ -103,7 +110,7 @@
     return String(Math.floor(pc));
   }
 
-  const api = { ageMonths, ageParts, rowAt, zScore, percentile, erfc, band, pctLabel, DAYS_PER_MONTH };
+  const api = { ageDays, ageMonths, ageParts, rowAt, zScore, percentile, erfc, band, pctLabel, DAYS_PER_MONTH };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Growth = api;
 })(typeof window !== "undefined" ? window : globalThis);

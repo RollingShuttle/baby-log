@@ -199,6 +199,11 @@
       "where": "header subtitle under eight weeks, e.g. 6 weeks 1 day; English singulars (1 week, 1 day) follow age.weeks.one / age.days.one",
       "zh-Hans": "{w}周{d}天"
     },
+    "age.withDays": {
+      "en": "{age} ({n} days)",
+      "where": "the header's age and the weight-for-age chart's ages (PC and iPhone): an age in weeks or months with the whole days beside it, from two weeks on, e.g. 2 mo 28 d (89 days)",
+      "zh-Hans": "{age}（{n}天）"
+    },
     "amount.cm": {
       "en": "{n} cm",
       "where": "a length or head size in Core.describe and the Growth screen",

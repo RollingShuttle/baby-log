@@ -167,6 +167,28 @@ class TestGrowthJs(unittest.TestCase):
             self.assertEqual(have["label"], want["label"], ctx)
             self.assertEqual(have["band"], want["band"], ctx)
 
+    def test_age_in_whole_days(self):
+        """The days shown beside "2 mo 28 d" (25 Dec 2026): calendar days, daylight saving and
+        month lengths making no difference, null before birth; ageMonths is the same count."""
+        if not _node.NODE:
+            self.skipTest("no Node binary found")
+        rc, out, err = _node.run_js("const G = require(%s); console.log(JSON.stringify(["
+                                    "G.ageDays('2026-09-21', '2026-12-19'), G.ageDays('2026-09-21', '2026-09-21'),"
+                                    "G.ageDays('2026-03-01', '2026-03-15'), G.ageDays('2026-10-25', '2026-11-08'),"
+                                    "G.ageDays('2026-09-21', '2026-09-20'), G.ageDays('', '2026-09-21'),"
+                                    "G.ageMonths('2026-09-21', '2026-12-19') * G.DAYS_PER_MONTH]))"
+                                    % json.dumps(str(GROWTH_JS)))
+        self.assertEqual(rc, 0, err)
+        got = json.loads(out.strip().splitlines()[-1])
+        self.assertEqual(got[:6], [89, 0, 14, 14, None, None])
+        self.assertAlmostEqual(got[6], 89, places=9)
+
+    def test_the_iphone_counts_days_the_same_way(self):
+        src = (ROOT / "ios" / "BabyLog" / "Core" / "Growth.swift").read_text(encoding="utf-8")
+        self.assertIn("static func ageDays(born: String, day: String) -> Int?", src)
+        model = (ROOT / "ios" / "BabyLog" / "Model" / "AppModel.swift").read_text(encoding="utf-8")
+        self.assertEqual(model.count('S("age.withDays"'), 2, "the header and the chart's ages")
+
     def test_parses_under_node_check(self):
         if not _node.NODE:
             self.skipTest("no Node binary found")
