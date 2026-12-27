@@ -5,7 +5,7 @@ import SwiftUI
 /// would never commit.
 struct EntryDraft: Identifiable {
     let id = UUID()
-    var kind: String            // feed | diaper | note | growth | tummy | spitup | (any other type: time and note only)
+    var kind: String            // feed | diaper | note | growth | tummy | spitup | sleep | (any other type: time and note only)
     var editing: Record?
     var time: Date
     var ml: Int
@@ -26,6 +26,9 @@ struct EntryDraft: Identifiable {
     var minutesText: String     // tummy time
     var activity: String        // a tummy entry's: "tummy" (抬头) or "sun" (晒太阳)
     var spitText: String        // a spit-up's estimated ml, optional
+    var sleepMode: String       // a sleep's: "timer" (still going, End sleep stops it) or "range" (start and end typed)
+    var end: Date               // a sleep's end, in range mode
+    var place: String           // where a sleep was (the PC's Where), optional
     var note: String
 
     init(kind: String, ml: Int = 0, formula: String = "", activity: String = "tummy") {
@@ -50,6 +53,9 @@ struct EntryDraft: Identifiable {
         minutesText = ""
         self.activity = activity
         spitText = ""
+        sleepMode = "timer"
+        end = Date()
+        place = ""
         note = ""
     }
     init(editing rec: Record) {
@@ -76,6 +82,10 @@ struct EntryDraft: Identifiable {
         minutesText = rec.type == "tummy" ? (rec.number("minutes").map { EntryDraft.minutesString($0) } ?? "") : ""
         activity = rec.isSun ? "sun" : "tummy"      // null, as every older entry has: tummy time
         spitText = rec.type == "spitup" ? (rec.number("ml").map { EntryDraft.minutesString($0) } ?? "") : ""
+        // A sleep with an end is a range; one without is still going (the timer).
+        sleepMode = rec.endInstant == nil ? "timer" : "range"
+        end = rec.endInstant ?? Date()
+        place = (rec.data["where"] as? String) ?? ""
         note = rec.note
     }
     static func trim(_ x: Double) -> String {
@@ -164,6 +174,7 @@ struct EntrySheet: View {
                 if d.kind == "growth" { growthSection }
                 if d.kind == "tummy" { tummySection }
                 if d.kind == "spitup" { spitupSection }
+                if d.kind == "sleep" { sleepSections }
                 Section(S("editor.note")) {
                     TextField(S("editor.note"), text: $d.note, axis: .vertical)
                 }
@@ -180,7 +191,7 @@ struct EntrySheet: View {
                     Button(S("editor.cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(d.editing == nil ? S("editor.save") : S("editor.saveChanges")) { save() }
+                    Button(saveLabel) { save() }
                         .disabled(!canSave)
                 }
                 // The number pad has no Return key; this is how it goes away.
@@ -225,8 +236,16 @@ struct EntrySheet: View {
     private var title: String {
         d.editing == nil ? S("editor.newTitle", ["type": kindName]) : kindName
     }
+    /// A new sleep on the timer says what Save does: the timer starts.
+    private var saveLabel: String {
+        if d.editing == nil && d.kind == "sleep" && d.sleepMode == "timer" { return S("sleep.startNow") }
+        return d.editing == nil ? S("editor.save") : S("editor.saveChanges")
+    }
+    /// A range needs its end after its start; a start no more than 10 minutes ahead (as on the PC).
+    private var sleepEndBeforeStart: Bool { d.sleepMode == "range" && d.end <= d.time }
     private var canSave: Bool {
         switch d.kind {
+        case "sleep": return !sleepEndBeforeStart && d.time <= Date().addingTimeInterval(600)
         case "feed": return d.ml > 0 && !d.madeBelowLeft
         case "note": return !d.note.isEmpty
         case "growth": return (d.weightG ?? 0) > 0 || (d.lengthCm ?? 0) > 0 || (d.headCm ?? 0) > 0
@@ -412,6 +431,53 @@ struct EntrySheet: View {
                 .focused($focus, equals: .spit)
         }
     }
+    @ViewBuilder private var sleepSections: some View {
+        // Two ways to log a sleep: a timer started now (or at the start above) and stopped with
+        // End sleep on Today, or a sleep that is over, typed in with its start and end.
+        Section(footer: Text(d.sleepMode == "timer" ? S("sleep.timerHint") : "")) {
+            Picker(S("log.sleep"), selection: sleepModeBinding) {
+                Text(S("sleep.modeTimer")).tag("timer")
+                Text(S("sleep.modeRange")).tag("range")
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            if d.sleepMode == "range" {
+                DatePicker(S("editor.end"), selection: $d.end, displayedComponents: [.date, .hourAndMinute])
+                Button(S("editor.now")) { d.end = Date() }
+                if sleepEndBeforeStart {
+                    Text(S("validate.endBeforeStart")).font(.footnote).foregroundStyle(.red)
+                } else {
+                    Text(S("describe.sleep", ["duration": model.durationText(d.end.timeIntervalSince(d.time))]))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        }
+        // The one on the timer, opened from the list: stop it here as on Today.
+        if let rec = d.editing, rec.isRunning, d.sleepMode == "timer" {
+            Section {
+                Button(S("sleep.endSleep")) {
+                    model.endSleep(rec)
+                    dismiss()
+                }
+                .fontWeight(.semibold)
+            }
+        }
+        Section(S("sleep.where")) {
+            TextField(S("sleep.wherePlaceholder"), text: $d.place)
+        }
+    }
+    /// Switched to start–end with no real span yet (a new sheet: start and end both now), the
+    /// end is now and the start half an hour before, not a sleep of 0 minutes.
+    private var sleepModeBinding: Binding<String> {
+        Binding(get: { d.sleepMode },
+                set: { mode in
+                    d.sleepMode = mode
+                    if mode == "range" && d.end.timeIntervalSince(d.time) < 60 {
+                        d.end = Date()
+                        d.time = d.end.addingTimeInterval(-1800)
+                    }
+                })
+    }
     private var diaperKind: Binding<Int> {
         Binding(get: { d.wet && d.dirty ? 2 : (d.dirty ? 1 : 0) },
                 set: { v in
@@ -444,6 +510,9 @@ struct EntrySheet: View {
             model.logTummy(activity: d.activity, minutes: d.minutes, time: d.time, note: d.note, editing: d.editing)
         case "spitup":
             model.logSpitup(ml: d.spitMl, time: d.time, note: d.note, editing: d.editing)
+        case "sleep":
+            model.logSleep(start: d.time, end: d.sleepMode == "range" ? d.end : nil, place: d.place,
+                           note: d.note, editing: d.editing)
         default:
             if let rec = d.editing { model.saveOther(time: d.time, note: d.note, editing: rec) }
         }

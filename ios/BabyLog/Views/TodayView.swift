@@ -134,6 +134,12 @@ struct TodayView: View {
             }
             .buttonStyle(.bordered)
             Menu {
+                // A sleep already going opens that one (to stop or correct it), never a second.
+                Button {
+                    draft = model.runningSleep.map { EntryDraft(editing: $0) } ?? EntryDraft(kind: "sleep")
+                } label: {
+                    Label(S("log.sleep"), systemImage: "moon.zzz.fill")
+                }
                 Button {
                     draft = EntryDraft(kind: "growth")
                 } label: {
@@ -203,6 +209,7 @@ struct NowPanel: View {
                 model.lastFeed.map { model.sinceText($0.instant) + " · " + model.describe($0) } ?? S("now.noFeedYet"))
             row(S("now.lastDiaper"),
                 model.lastDiaper.map { model.sinceText($0.instant) + " · " + model.describe($0) } ?? S("now.noDiaperYet"))
+            if model.child != nil { sleepRow }
             Text(model.todayTotals).font(.footnote).foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
@@ -211,6 +218,42 @@ struct NowPanel: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value)
+        }
+    }
+    /// Sleep: one tap starts the timer, one tap ends it; the length ticks while it runs.
+    private var sleepRow: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { _ in
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(S("log.sleep")).font(.caption).foregroundStyle(.secondary)
+                    if let run = model.runningSleep {
+                        Text(model.describe(run))
+                        Text(S("running.sleepingSince", ["time": model.timeText(run.instant)]))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        // Over six hours: a timer someone forgot, never stopped for them.
+                        if model.sleepSeconds(run) > 6 * 3600 {
+                            Text(S("running.staleSleep")).font(.footnote).foregroundStyle(.orange)
+                        }
+                    } else if let last = model.lastSleep {
+                        Text(model.describe(last))
+                        if let woke = last.endInstant {
+                            Text(S("sleep.wokeAgo", ["ago": model.sinceText(woke)]))
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text(S("sleep.noSleepYet"))
+                    }
+                }
+                Spacer()
+                if let run = model.runningSleep {
+                    Button(S("sleep.endSleep")) { model.endSleep(run) }
+                        .buttonStyle(.borderedProminent)
+                } else {
+                    Button(S("sleep.startNow")) { model.startSleep() }
+                        .buttonStyle(.bordered)
+                }
+            }
+            .tint(.indigo)
         }
     }
 }

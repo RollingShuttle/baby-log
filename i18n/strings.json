@@ -224,6 +224,11 @@
       "where": "Growth screen; {delta} carries its sign",
       "zh-Hans": "比上次 {delta} 克"
     },
+    "amount.hours": {
+      "en": "{n} hr",
+      "where": "sleep chart bars and axis (PC and iPhone): hours to one decimal; two letters, so the PC's translator takes it",
+      "zh-Hans": "{n}小时"
+    },
     "amount.kg": {
       "en": "{n} kg",
       "where": "a weight in Core.describe and the Growth screen",
@@ -1769,6 +1774,11 @@
       "where": "log button; the Sleep entry type",
       "zh-Hans": "睡觉"
     },
+    "log.sleepRange": {
+      "en": "Sleep, start–end",
+      "where": "PC More ▾: a sleep typed in with its start and end (blank end = still going)",
+      "zh-Hans": "睡觉（填起止时间）"
+    },
     "log.sleeping": {
       "en": "Sleeping…",
       "where": "the Sleep button while a sleep timer runs",
@@ -2754,10 +2764,40 @@
       "where": "diaper size chip and list text",
       "zh-Hans": "少量"
     },
+    "sleep.endSleep": {
+      "en": "End sleep",
+      "where": "iPhone: Today's sleep row while a sleep runs, and its sheet",
+      "zh-Hans": "结束睡觉"
+    },
+    "sleep.modeRange": {
+      "en": "Start – end",
+      "where": "iPhone sleep sheet: a sleep that is over, with its end",
+      "zh-Hans": "起止时间"
+    },
+    "sleep.modeTimer": {
+      "en": "Timer",
+      "where": "iPhone sleep sheet: start now, End sleep later",
+      "zh-Hans": "计时"
+    },
+    "sleep.noSleepYet": {
+      "en": "No sleep yet",
+      "where": "iPhone Today sleep row",
+      "zh-Hans": "还没有睡觉记录"
+    },
+    "sleep.startNow": {
+      "en": "Start sleep",
+      "where": "iPhone: Today's sleep row and the sleep sheet's Save on the timer",
+      "zh-Hans": "开始睡觉"
+    },
     "sleep.stopNow": {
       "en": "Stop now",
       "where": "sleep editor: ends a running sleep",
       "zh-Hans": "现在停止"
+    },
+    "sleep.timerHint": {
+      "en": "The timer runs from the start above; tap End sleep on Today when the baby wakes.",
+      "where": "iPhone sleep sheet, under the timer switch",
+      "zh-Hans": "从上面的开始时间起计时；宝宝醒了在今天页点“结束睡觉”。"
     },
     "sleep.where": {
       "en": "Where",
@@ -2768,6 +2808,11 @@
       "en": "bassinet, arms, car seat…",
       "where": "sleep editor: the Where field's placeholder",
       "zh-Hans": "摇篮、怀里、安全座椅…"
+    },
+    "sleep.wokeAgo": {
+      "en": "woke {ago}",
+      "where": "iPhone Today sleep row; {ago} is since.ago",
+      "zh-Hans": "{ago}醒的"
     },
     "spitup.amountLabel": {
       "en": "Spit-up amount",
@@ -3454,6 +3499,16 @@
       "where": "Trends sub heading",
       "zh-Hans": "点一行打开那一天"
     },
+    "trends.sleepPerDay": {
+      "en": "Sleep per day",
+      "where": "Trends chart title (PC and iPhone)",
+      "zh-Hans": "每天睡眠时间"
+    },
+    "trends.sleepSub": {
+      "en": "a sleep counts on the day it began",
+      "where": "under the sleep chart (PC and iPhone)",
+      "zh-Hans": "跨夜的睡眠算在入睡那天"
+    },
     "trends.spitupPerDay": {
       "en": "Spit-up per day",
       "where": "Trends: the spit-up chart's title, PC and iPhone",
@@ -3508,6 +3563,36 @@
       "en": "Diaper",
       "where": "entry type label; Core.describe of a diaper with neither flag; Catch up's diaper group heading",
       "zh-Hans": "尿布"
+    },
+    "type.diaperLower": {
+      "en": "diaper",
+      "where": "PC: the type inside a sentence (New diaper, Delete diaper 14:05?)",
+      "zh-Hans": "尿布"
+    },
+    "type.growthLower": {
+      "en": "growth",
+      "where": "PC: the type inside a sentence (New growth, Delete growth 14:05?)",
+      "zh-Hans": "成长"
+    },
+    "type.healthLower": {
+      "en": "health",
+      "where": "PC: the type inside a sentence (New health, Delete health 14:05?)",
+      "zh-Hans": "健康"
+    },
+    "type.noteLower": {
+      "en": "note",
+      "where": "PC: the type inside a sentence (New note, Delete note 14:05?)",
+      "zh-Hans": "备注"
+    },
+    "type.pumpLower": {
+      "en": "pump",
+      "where": "PC: the type inside a sentence (New pump, Delete pump 14:05?)",
+      "zh-Hans": "吸奶"
+    },
+    "type.sleepLower": {
+      "en": "sleep",
+      "where": "PC: the type inside a sentence (New sleep, Delete sleep 14:05?)",
+      "zh-Hans": "睡觉"
     },
     "type.spitupLower": {
       "en": "spit-up",

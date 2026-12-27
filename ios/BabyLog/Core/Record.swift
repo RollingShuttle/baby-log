@@ -78,6 +78,13 @@ struct Record {
     /// Sun time (晒太阳): a tummy entry with activity "sun". Any other, the ones written before
     /// the field (activity null) included, is tummy time.
     var isSun: Bool { type == "tummy" && (data["activity"] as? String) == "sun" }
+    /// A feed or sleep still going: no end *and* a timer (Core.isRunning). No end alone is an
+    /// entry typed in after the fact, which is over.
+    var isRunning: Bool {
+        end == nil && (type == "feed" || type == "sleep") && data["timer"] is [String: Any]
+    }
+    /// A sleep's end as an instant; nil while it runs.
+    var endInstant: Date? { Names.parseIso(end) }
 
     // -- resolution (SPEC §3.4): the one rule, the same five-part key as store._rank and
     // Core.rank: revision, then (feed/sleep/pump) stopped beats running, then created_at,

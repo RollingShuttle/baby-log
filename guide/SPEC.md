@@ -488,7 +488,9 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   entry's editor with the line "Same as the 03:12 one? Save adds to it · Log another adds a new
   one". Every Delete shows a 6-second `Deleted · Undo` toast (Undo restores).
 - **Trends**: daily totals table for the last 14 days with targets (its last four columns *Tummy
-  min*, *Sun min*, *Spit-ups* and *Spit-up* — the count and the estimated amount), *Tummy time &
+  min*, *Sun min*, *Spit-ups* and *Spit-up* — the count and the estimated amount), *Sleep per
+  day* (a bar per day of `Core.totals(...).sleep_s` in hours to one decimal, `{n} hr` on top — the
+  Sleep column's own numbers: a sleep counts whole on its start day, a running one to now), *Tummy time &
   sun per day* (a stacked bar per day for the last 14 days,
   tummy time below in the teal and sun time above in gold, the day's total in minutes on top, a
   *Tummy time* / *Sun time* legend), *Spit-up per day* (a bar per day of the estimated ml, the
@@ -496,7 +498,8 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   days' bottles as a cumulative step line, today in blue, and the forecast under it —
   `static/intake.js`, the rule below), and the 24-hour rhythm chart (inline SVG, no library: feeds
   as bars by start time and breast length, wet/dirty as dots, night shaded) for the last 7 days.
-  **More ▾** has *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
+  **More ▾** has *Sleep, start–end* (the sleep editor for a new sleep: Start and End, a blank End
+  keeps it running — the **Sleep** button is the one-click timer), *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
   *Sun time* switch sets `activity`. **More ▾ → Spit-up** opens the spit-up editor: *Estimated
   amount* with 5–30 ml chips (¼–1 oz in oz) and a hint that a teaspoon is about 5 ml.
 - **Growth**: the weight-for-age chart (WS/T 423—2022 percentile curves for the child's sex, the

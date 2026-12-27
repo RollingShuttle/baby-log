@@ -400,3 +400,18 @@ in the dotted "Latest weight · {date} · {age}". `Growth.ageDays` (growth.js, n
 already had it) is the count, calendar days as `ageMonths` uses; `Core.ageText` is unchanged
 (docs/ stays frozen) — app.js's `withDays` adds the days. The iPhone's header now counts its days
 with `Growth.ageDays` too, not seconds / 86400.
+
+**27 Dec 2026 — sleep on the iPhone, sleep per day.** No new field: a sleep is SPEC's
+`{where, timer}` with `end`, and running is `end == nil && timer` (`Record.isRunning`, Core's
+rule). iPhone: a sleep row on Today's Now panel — **Start sleep** (one tap, `AppModel.startSleep`,
+undoable) and, while one runs (any device's), its clock and **End sleep** (`endSleep`, which
+ignores a tap within 3 s of the start: the End button takes the Start button's place, so a
+double tap would end it at once); … → Sleep opens the sheet with a **Timer** / **Start – end**
+switch (`logSleep(start:end:place:)`, end nil = running; `write(setsEnd:)` says the end
+outright). `DayStat.sleeps`/`sleepMin` follow `Core.totals` — whole span on the start day, a
+sleep with no end to now — so the phone, the PC's Sleep column and the workbook agree; Trends →
+Feeding has *Sleep per day* and the day table a sleep line. PC: More ▾ → *Sleep, start–end*
+(the editor for a new sleep), and the Trends card *Sleep per day* (`sleepChart`). Hours are
+`amount.hours` "{n} hr": i18n.js skips a template with fewer than two Latin letters, so
+"{h} h" never matched. The PC's "New sleep" / "New pump" / "New note" titles were English in
+Chinese mode; the lower-case type words are now in strings.json (`type.*Lower`).

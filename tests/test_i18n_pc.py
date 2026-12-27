@@ -82,6 +82,9 @@ const out = {
   withDays: [t("2 mo 28 d (89 days)"), t("2 months 3 weeks (95 days)"), t("3 weeks 2 days (23 days)"),
     t("Latest weight · 2026年12月19日 周六 · 2 mo 28 d (89 days)"),
     t("2026年12月19日 周六 · 2 mo 28 d (89 days) · 6.50 kg")],
+  sleep: [t("Sleep per day"), t("Last 14 days · a sleep counts on the day it began"), t("13.5 hr"), t("0 hr"),
+    t("3 sleeps"), t("1 sleep"), t("5 h 20 m"), t("Sleep, start–end"),
+    t("New sleep"), t("New pump"), t("New note"), t("Delete diaper 14:05?")],
 };
 console.log(JSON.stringify(out));
 """
@@ -113,6 +116,11 @@ class TestUnderNode(unittest.TestCase):
         self.assertEqual(got["withDays"], ["2个月28天（89天）", "2个月3周（95天）", "3周2天（23天）",
                                            "最近一次体重 · 2026年12月19日 周六 · 2个月28天（89天）",
                                            "2026年12月19日 周六 · 2个月28天（89天） · 6.50 千克"])
+        # The sleep chart and its menu entry (27 Dec 2026): title, dotted sub, bar labels, tooltip.
+        self.assertEqual(got["sleep"], ["每天睡眠时间", "最近 14 天 · 跨夜的睡眠算在入睡那天", "13.5小时", "0小时",
+                                        "3 次睡觉", "1 次睡觉", "5小时20分", "睡觉（填起止时间）",
+                                        "新建睡觉", "新建吸奶", "新建备注", zh("editor.confirmDelete")
+                                        .replace("{type}", "尿布").replace("{time}", "14:05")])
         self.assertEqual(got["growthLine"], " · ".join([
             zh("describe.weight").replace("{weight}", kg.replace("{n}", "5.2")),
             zh("describe.length").replace("{length}", cm.replace("{n}", "59.7")),

@@ -26,6 +26,8 @@ struct DayStat: Identifiable {
     let sunMin: Int           // the day's sun-time (晒太阳) minutes, summed, half up
     let spitups: Int          // the day's spit-ups (溢奶), with or without an amount
     let spitupMl: Int         // their estimated ml, summed, half up; never taken off the feeds
+    let sleeps: Int           // the sleeps that began this day
+    let sleepMin: Int         // their minutes, whole span on the start day, a running one to now (Core.totals)
     var id: String { day }
 }
 
@@ -585,6 +587,15 @@ final class AppModel: ObservableObject {
     var dayEvents: [Record] { events.filter { $0.day == day } }
     var lastFeed: Record? { events.last(where: { $0.type == "feed" }) }
     var lastDiaper: Record? { events.last(where: { $0.type == "diaper" }) }
+    /// The sleep whose timer is going, whichever phone or computer started it.
+    var runningSleep: Record? { events.last(where: { $0.type == "sleep" && $0.isRunning }) }
+    var lastSleep: Record? { events.last(where: { $0.type == "sleep" }) }
+    /// A sleep's length: start to end, a sleep with no end to now — Core.totals' rule, so the
+    /// phone's daily totals are the PC's and the workbook's.
+    func sleepSeconds(_ rec: Record, now: Date = Date()) -> Double {
+        guard let start = rec.instant else { return 0 }
+        return max(0, (rec.endInstant ?? now).timeIntervalSince(start))
+    }
     var formulaChoices: [String] {
         if let cached = formulaCache { return cached }
         let choices = Record.formulaChoices(events.filter { $0.type == "feed" }.reversed().compactMap { $0.formula })
@@ -601,9 +612,20 @@ final class AppModel: ObservableObject {
         let ml = Int(todays.filter { $0.type == "feed" }.reduce(0.0) { $0 + $1.bottleMl }.rounded())
         let wet = todays.filter { $0.type == "diaper" && $0.wet }.count
         let dirty = todays.filter { $0.type == "diaper" && $0.dirty }.count
-        return [S("now.bottleTotal", ["amount": S("amount.ml", ["n": String(ml)])]),
-                S("now.wetTotal", ["n": String(wet)]),
-                S("now.dirtyTotal", ["n": String(dirty)])].joined(separator: " · ")
+        var parts = [S("now.bottleTotal", ["amount": S("amount.ml", ["n": String(ml)])]),
+                     S("now.wetTotal", ["n": String(wet)]),
+                     S("now.dirtyTotal", ["n": String(dirty)])]
+        let sleeps = todays.filter { $0.type == "sleep" }
+        if !sleeps.isEmpty {
+            parts.append(sleepTotalText(count: sleeps.count,
+                                        seconds: sleeps.reduce(0.0) { $0 + sleepSeconds($1) }))
+        }
+        return parts.joined(separator: " · ")
+    }
+    /// "3 sleeps · 5 h 20 m" (3 次睡觉 · 5小时20分).
+    func sleepTotalText(count: Int, seconds: Double) -> String {
+        S(count == 1 ? "now.sleepTotal.one" : "now.sleepTotal.other",
+          ["n": String(count), "duration": durationText(seconds)])
     }
     /// The header's age; from two weeks on with the whole days beside it, "2个月3周（95天）"
     /// (owner's request, 25 Dec 2026). Days are counted on the calendar, as Growth.ageDays does
@@ -675,6 +697,7 @@ final class AppModel: ObservableObject {
     func dailyStats(days n: Int) -> [DayStat] {
         let today = Names.dayOf(Date())
         let now = hourNow
+        let nowDate = Date()
         var out: [DayStat] = []
         for back in stride(from: n - 1, through: 0, by: -1) {
             let day = Names.shiftDay(today, -back)
@@ -703,6 +726,8 @@ final class AppModel: ObservableObject {
             }
             let spits = todays.filter { $0.type == "spitup" }
             let spitMl = spits.reduce(0.0) { $0 + max(0, $1.number("ml") ?? 0) }
+            let sleeps = todays.filter { $0.type == "sleep" }
+            let sleepSec = sleeps.reduce(0.0) { $0 + sleepSeconds($1, now: nowDate) }
             let parts = day.split(separator: "-")
             let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)" : day
             out.append(DayStat(day: day, label: label, isToday: isToday, feeds: feeds.count, ml: running,
@@ -714,7 +739,9 @@ final class AppModel: ObservableObject {
                                tummyMin: Int(min(tummy, 1_000_000).rounded()),
                                sunMin: Int(min(sun, 1_000_000).rounded()),
                                spitups: spits.count,
-                               spitupMl: Int(min(spitMl, 1_000_000).rounded())))
+                               spitupMl: Int(min(spitMl, 1_000_000).rounded()),
+                               sleeps: sleeps.count,
+                               sleepMin: Int(min(sleepSec / 60, 1_000_000).rounded())))
         }
         return out
     }
@@ -831,22 +858,28 @@ final class AppModel: ObservableObject {
                 return S("describe.spitup", ["amount": S("amount.ml", ["n": EntryDraft.minutesString(ml)])])
             }
             return S("log.spitup")
+        case "sleep":
+            let length = durationText(sleepSeconds(rec))
+            var text = rec.isRunning ? S("describe.sleeping", ["duration": length])
+                                     : S("describe.sleep", ["duration": length])
+            if let place = rec.data["where"] as? String, !place.isEmpty { text += " · " + place }
+            return text
         default:
             return typeName(rec.type)
         }
     }
     func sinceText(_ date: Date?) -> String {
         guard let date = date else { return "" }
-        let minutes = max(0, Int(-date.timeIntervalSinceNow / 60))
-        let since: String
-        if minutes < 60 {
-            since = S("since.minutes", ["m": String(minutes)])
-        } else if minutes < 1440 {
-            since = S("since.hoursMinutes", ["h": String(minutes / 60), "m": String(minutes % 60)])
-        } else {
-            since = S("since.daysHours", ["d": String(minutes / 1440), "h": String((minutes % 1440) / 60)])
+        return S("since.ago", ["since": durationText(-date.timeIntervalSinceNow)])
+    }
+    /// "45 m", "1 h 20 m", "2 d 3 h" (45分 · 1小时20分 · 2天3小时), whole minutes cut down.
+    func durationText(_ seconds: Double) -> String {
+        let minutes = seconds.isFinite ? max(0, Int(min(seconds, 1e9) / 60)) : 0
+        if minutes < 60 { return S("since.minutes", ["m": String(minutes)]) }
+        if minutes < 1440 {
+            return S("since.hoursMinutes", ["h": String(minutes / 60), "m": String(minutes % 60)])
         }
-        return S("since.ago", ["since": since])
+        return S("since.daysHours", ["d": String(minutes / 1440), "h": String((minutes % 1440) / 60)])
     }
     func icon(for rec: Record) -> String {
         switch rec.type {
@@ -913,6 +946,37 @@ final class AppModel: ObservableObject {
     func logSpitup(ml: Double?, time: Date, note: String, editing: Record? = nil) {
         write(type: "spitup", time: time, data: ["ml": orNull(ml)], note: note, editing: editing)
     }
+    /// A sleep (睡觉): `end` nil is one still going — its timer runs until End sleep — else a
+    /// finished sleep typed in with its start and end. `place` is the PC's Where.
+    @discardableResult
+    func logSleep(start: Date, end: Date?, place: String, note: String, editing: Record? = nil) -> Record? {
+        let trimmed = place.trimmingCharacters(in: .whitespaces)
+        var data: [String: Any] = ["where": orNull(trimmed), "timer": NSNull()]
+        if end == nil { data["timer"] = ["running": true] as [String: Any] }
+        let saved = write(type: "sleep", time: start, data: data, note: note, editing: editing,
+                          setsEnd: true, end: end)
+        if saved != nil && end == nil && editing == nil {
+            lastMessage = S("siri.sleepStarted", ["time": timeText(start)])
+        }
+        return saved
+    }
+    /// Today's one tap: a sleep starting now, undoable while the toast shows.
+    func startSleep() {
+        guard runningSleep == nil else { return }
+        undoable = logSleep(start: Date(), end: nil, place: "", note: "")
+    }
+    /// The running sleep stopped now (or at `at`), its place and note kept.
+    func endSleep(_ rec: Record, at: Date = Date()) {
+        guard let start = rec.instant else { return }
+        // The End button takes the Start button's place on the row: the second half of a double
+        // tap must not end the sleep it has just begun.
+        if at.timeIntervalSince(start) < 3 { return }
+        undoable = nil     // Undo deletes an entry; it must not take back a whole sleep
+        let place = (rec.data["where"] as? String) ?? ""
+        if logSleep(start: start, end: at, place: place, note: rec.note, editing: rec) != nil {
+            lastMessage = S("siri.sleepStopped", ["duration": durationText(at.timeIntervalSince(start))])
+        }
+    }
     /// An edit starts from the entry's own data, so what the PC recorded (colour, rash...) stays.
     @discardableResult
     func logDiaper(wet: Bool, dirty: Bool, washed: Bool = false, details: DiaperDetails? = nil,
@@ -969,7 +1033,8 @@ final class AppModel: ObservableObject {
     }
 
     @discardableResult
-    private func write(type: String, time: Date, data: [String: Any], note: String, editing: Record?) -> Record? {
+    private func write(type: String, time: Date, data: [String: Any], note: String, editing: Record?,
+                       setsEnd: Bool = false, end: Date? = nil) -> Record? {
         guard let childId = child?.childId else {
             lastMessage = folderMissing ? S("sync.folderUnavailable") : S("siri.noChildYet")
             return nil
@@ -995,6 +1060,10 @@ final class AppModel: ObservableObject {
         body["time"] = Names.isoLocal(time)
         body["data"] = merged
         body["note"] = note
+        // A sleep says its end outright: none while it runs.
+        if setsEnd {
+            if let end = end { body["end"] = Names.isoLocal(end) } else { body["end"] = NSNull() }
+        }
         let written = stampAndWrite(&body)
         // A failed write keeps its error on screen instead of "Saved".
         if written != nil {
@@ -1040,6 +1109,8 @@ final class AppModel: ObservableObject {
             return ["minutes": NSNull(), "activity": NSNull()]
         case "spitup":
             return ["ml": NSNull()]
+        case "sleep":
+            return ["where": NSNull(), "timer": NSNull()]
         default:
             return [:]
         }

@@ -596,6 +596,9 @@ function renderLogbar() {
     el("button", { class: "logbtn", type: "button", onclick: () => openEditor({ type: "pump" }) }, "Pump"),
     el("button", { class: "logbtn", type: "button", onclick: () => openEditor({ type: "growth" }) }, "Weight"),
     moreOpen ? el("span", { class: "more-menu" },
+      // A sleep that is over, typed in with its start and end (a blank end keeps it running);
+      // the Sleep button beside Feed is the one-click timer.
+      el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "sleep" }); } }, "Sleep, start–end"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "tummy", data: { activity: "tummy" } }); } }, "Tummy time"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "tummy", data: { activity: "sun" } }); } }, "Sun time"),
       el("button", { class: "logbtn", type: "button", onclick: () => { bar.dataset.more = ""; openEditor({ type: "spitup" }); } }, "Spit-up"),
@@ -1880,10 +1883,11 @@ function renderTrends() {
   const tummy = days.map((d) => tummyMinutes(d, false));
   const sun = days.map((d) => tummyMinutes(d, true));
   const spit = days.map(spitupOf);
+  const dayTotals = days.map((d) => Core.totals(state.events, d, now));
   const minCell = (v) => el("td", { class: "t-num" }, v ? String(Math.round(v * 10) / 10) : "—");
   const num = (v, target) => el("td", { class: `t-num${target && v < target ? " under" : ""}` }, String(v));
   const rows = days.map((day, i) => {
-    const t = Core.totals(state.events, day, now);
+    const t = dayTotals[i];
     return el("tr", { class: day === today ? "today openable" : "openable",
       onclick: () => { state.date = day; showView("today"); refreshAll(); } },
       el("td", {}, Core.fmtDay(day)),
@@ -1905,6 +1909,9 @@ function renderTrends() {
       el("div", { class: "h2" }, "Milk through the day",
         el("span", { class: "sub" }, "each line adds up one day's bottles hour by hour; today in blue, the dotted line is now")),
       ...intakeChart(days.slice(-7))),
+    el("section", { class: "card" },
+      el("div", { class: "h2" }, "Sleep per day", el("span", { class: "sub" }, "Last 14 days · a sleep counts on the day it began")),
+      sleepChart(days, dayTotals)),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "Tummy time & sun per day", el("span", { class: "sub" }, "Last 14 days")),
       tummyChart(days, tummy, sun),
@@ -2027,6 +2034,43 @@ function tummyChart(days, tummy, sun) {
     kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
   });
   return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Tummy time & sun per day" }, ...kids);
+}
+
+// -- sleep per day: Core.totals' sleep_s as hours, the Sleep column's own numbers --------------
+
+/** "13.5 hr": hours to one decimal, ".0" dropped (amount.hours; "h" alone is one letter, too
+    little for i18n.js to take as a template). */
+const hoursText = (h) => `${Math.round(h * 10) / 10} hr`;
+
+function sleepChart(days, totals) {
+  const W = 800, L = 56, R = 12, T = 22, PH = 140, B = 24;
+  const PW = W - L - R, H = T + PH + B;
+  const today = todayStr();
+  // A sleep counts whole on the day it began, a running one up to now (Core.totals, §5): the
+  // same numbers as the table's Sleep column and the workbook's Daily sleep_min.
+  const vals = totals.map((t) => t.sleep_s / 3600);
+  const most = Math.max(1, ...vals);
+  let step = 2;
+  for (const s of [2, 4, 6, 12, 24]) { step = s; if (most <= s * 4) break; }
+  const top = Math.max(step, Math.ceil(most / step) * step);
+  const y = (h) => T + PH - (h / top) * PH;
+  const slot = PW / days.length, bw = slot * 0.62;
+  const kids = [];
+  for (let v = 0; v <= top; v += step) {
+    kids.push(svg("line", { class: "rh-grid", x1: L, y1: y(v), x2: W - R, y2: y(v) }));
+    kids.push(svg("text", { class: "rh-hour", x: L - 6, y: y(v) + 4, "text-anchor": "end" }, document.createTextNode(hoursText(v))));
+  }
+  days.forEach((d, i) => {
+    const x = L + slot * i + (slot - bw) / 2, v = vals[i], n = totals[i].sleeps;
+    // The tooltip as separate texts, so "3 sleeps" and "5 h 20 m" translate each whole (i18n.js).
+    kids.push(svg("rect", { class: `ch-bar sleep${d === today ? " today" : ""}`, x, y: y(v), width: bw, height: Math.max(0, T + PH - y(v)), rx: 2 },
+      svg("title", {}, document.createTextNode(`${Core.fmtDay(d)} · `),
+        document.createTextNode(`${n} ${n === 1 ? "sleep" : "sleeps"}`), document.createTextNode(" · "),
+        document.createTextNode(Core.sinceText(totals[i].sleep_s * 1000)))));
+    if (v) kids.push(svg("text", { class: "ch-val", x: x + bw / 2, y: y(v) - 4, "text-anchor": "middle" }, document.createTextNode(hoursText(v))));
+    kids.push(svg("text", { class: "rh-hour", x: x + bw / 2, y: H - 6, "text-anchor": "middle" }, document.createTextNode(mdLabel(d))));
+  });
+  return svg("svg", { class: "rhythm", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Sleep per day" }, ...kids);
 }
 
 // -- spit-up per day: the day's estimates added up, as bars; how many rides in the tooltip ----

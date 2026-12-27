@@ -92,6 +92,29 @@ class TestIOS(unittest.TestCase):
         app = (IOS / "BabyLog" / "BabyLogApp.swift").read_text(encoding="utf-8")
         self.assertIn("model.wentToBackground()", app)
 
+    def test_sleep_timer_and_daily_sleep(self):
+        # A sleep is started now and ended later, or typed in with its end (27 Dec 2026); the
+        # running rule is Core.isRunning's (no end *and* a timer), the daily sum Core.totals'.
+        rec = (IOS / "BabyLog" / "Core" / "Record.swift").read_text(encoding="utf-8")
+        self.assertIn('end == nil && (type == "feed" || type == "sleep") && data["timer"] is [String: Any]', rec)
+        model = (IOS / "BabyLog" / "Model" / "AppModel.swift").read_text(encoding="utf-8")
+        for name in ("func logSleep(", "func startSleep(", "func endSleep(", "var runningSleep",
+                     "func sleepSeconds(", "let sleepMin: Int"):
+            self.assertIn(name, model)
+        # Written with the fixture's sleep defaults, and the end said outright.
+        fixture = json.loads((ROOT / "tests" / "fixtures" / "data_cases.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(fixture["defaults"]["sleep"]), ["timer", "where"])
+        self.assertIn('return ["where": NSNull(), "timer": NSNull()]', model)
+        self.assertIn('if let end = end { body["end"] = Names.isoLocal(end) } else { body["end"] = NSNull() }', model)
+        today = (IOS / "BabyLog" / "Views" / "TodayView.swift").read_text(encoding="utf-8")
+        self.assertIn("model.startSleep()", today)
+        self.assertIn("model.endSleep(run)", today)
+        sheet = (IOS / "BabyLog" / "Views" / "EntrySheet.swift").read_text(encoding="utf-8")
+        self.assertIn('case "sleep":', sheet)
+        self.assertIn('d.sleepMode == "range" ? d.end : nil', sheet)
+        trends = (IOS / "BabyLog" / "Views" / "TrendsView.swift").read_text(encoding="utf-8")
+        self.assertIn('S("trends.sleepPerDay")', trends)
+
     def test_pbxproj_references_resolve(self):
         text = (IOS / "BabyLog.xcodeproj" / "project.pbxproj").read_text(encoding="utf-8")
         self.assertIn("objectVersion = 77;", text)

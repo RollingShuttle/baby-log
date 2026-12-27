@@ -148,7 +148,14 @@ texture, amount, rash, blowout); weight, length and head entries; **Tummy time �
 **Sun time · 晒太阳** in the *…* menu (minutes, with 5–30 chips; a switch at the top of the sheet
 moves an entry between the two) and their minutes-per-day chart on Trends, stacked; **Spit-up ·
 溢奶** in the *…* menu (an estimated ml, 5–30 chips, may be left empty; never part of a feed) and
-its ml-per-day chart on Trends; the previous feed and
+its ml-per-day chart on Trends; **Sleep · 睡觉** (27 Dec 2026): a row on Today with **Start sleep ·
+开始睡觉**, which starts the timer at once (Undo in the toast), then *Sleeping 1 h 20 m · Sleeping
+since 21:30* and **End sleep · 结束睡觉**; *Sleep* in the *…* menu opens the sheet with a
+**Timer · 计时** / **Start – end · 起止时间** switch, so a sleep that is over is typed in with its end
+(a running one opens that one instead, to stop or correct it); a sleep timer the PC started shows
+and stops the same way; a **Sleep per day** chart on Trends (hours, a sleep counted whole on the
+day it began, as on the PC and in the workbook) and the day's sleeps under each row of the day
+table; the previous feed and
 typed amounts in the feed sheet, with **Made** and **leftover** (both typed fills the amount
 drunk; a new amount moves the leftover; Made can be typed in **oz** for a formula machine, with
 the ml/oz switch on its row or in Settings, while leftover and the amount drunk stay ml); a tab
@@ -158,7 +165,7 @@ the milk due since the last feed, where today should end; the PC's rule, SPEC.md
 the 24-hour rhythm) or *Weight* (the weight-for-age chart on China's growth standard); Siri;
 the Apple Watch app and its complication; TestFlight.
 
-Not yet: sleep and pump timers, health, the bath type, photos, the outing checklist, reminders.
+Not yet: the pump timer, health, the bath type, photos, the outing checklist, reminders.
 The plan's Stages 2–5 list them in order.
 
 ## Storage: an iCloud folder

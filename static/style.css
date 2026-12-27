@@ -17,6 +17,7 @@
   --dirty:       #85552A;
   --sun:         #E3B23C;   /* sun time: a warm gold, apart from the feed orange and the tummy teal */
   --spit:        #9A86C4;   /* spit-up: a muted violet, not the feed orange (it is not a feed) */
+  --sleep:       #4B5BA8;   /* sleep: indigo, as on the iPhone */
   --ok:          #2B7B3B;
   --warn:        #B3541E;
   --warn-soft:   #FBEAD9;
@@ -462,6 +463,7 @@ button.linkish.danger { color: var(--danger); }
 .ch-bar.tummy { fill: var(--diaper); }   /* tummy time is not milk: the teal, not the feed orange */
 .ch-bar.sun { fill: var(--sun); }         /* stacked on the tummy teal */
 .ch-bar.spit { fill: var(--spit); }
+.ch-bar.sleep { fill: var(--sleep); }
 .ch-val { font-size: 11px; fill: currentColor; opacity: .75; }
 .ch-line { fill: none; stroke: #9aa3ad; stroke-width: 1.5; opacity: .55; }
 .ch-line.today { stroke: var(--feed); stroke-width: 3; opacity: 1; }

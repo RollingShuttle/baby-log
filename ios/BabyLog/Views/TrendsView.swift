@@ -2,7 +2,7 @@ import Charts
 import SwiftUI
 
 /// Two pages behind a switch at the top. Feeding (the default): the last 7 or 14 days as
-/// charts: bottle ml, feeds, diapers (wet and dirty stacked), tummy and sun minutes (stacked), the day's milk
+/// charts: bottle ml, feeds, diapers (wet and dirty stacked), sleep hours, tummy and sun minutes (stacked), the day's milk
 /// as a cumulative line per day with a forecast for the rest of today, and the 24-hour rhythm (feeds, wet,
 /// dirty or all, as dots by time of day), then the same numbers as a table. Day labels are "M/d" strings, so those axes are categorical and keep their order.
 /// Weight: weight for age against China's standard (WeightForAgeSection).
@@ -110,6 +110,17 @@ struct TrendsView: View {
             .chartXScale(domain: labels)
             .frame(height: 140)
         }
+        Section(header: Text(S("trends.sleepPerDay")), footer: Text(S("trends.sleepSub"))) {
+            Chart(stats) { d in
+                BarMark(x: .value("day", d.label), y: .value("h", Double(d.sleepMin) / 60))
+                    .foregroundStyle(Color.indigo.opacity(0.7))
+                    .annotation(position: .top) {
+                        Text(sleepLabel(d)).font(.caption2).foregroundStyle(.secondary)
+                    }
+            }
+            .chartXScale(domain: labels)
+            .frame(height: 150)
+        }
         Section(S("trends.tummySunPerDay")) {
             Chart {
                 ForEach(stats) { d in
@@ -170,13 +181,21 @@ struct TrendsView: View {
         }
         Section(S("trends.dayTable")) {
             ForEach(stats.reversed()) { d in
-                HStack(spacing: 10) {
-                    Text(d.label).frame(width: 46, alignment: .leading).monospacedDigit()
-                    Text(SP("count.feeds", d.feeds))
-                    Text(S("amount.ml", ["n": String(d.ml)]))
-                    Spacer()
-                    Text(S("now.wetTotal", ["n": String(d.wet)]))
-                    Text(S("now.dirtyTotal", ["n": String(d.dirty)]))
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 10) {
+                        Text(d.label).frame(width: 46, alignment: .leading).monospacedDigit()
+                        Text(SP("count.feeds", d.feeds))
+                        Text(S("amount.ml", ["n": String(d.ml)]))
+                        Spacer()
+                        Text(S("now.wetTotal", ["n": String(d.wet)]))
+                        Text(S("now.dirtyTotal", ["n": String(d.dirty)]))
+                    }
+                    // The day's sleep on a line of its own: the row above is full on a phone.
+                    if d.sleeps > 0 {
+                        Text(model.sleepTotalText(count: d.sleeps, seconds: Double(d.sleepMin) * 60))
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 56)
+                    }
                 }
                 .font(.footnote)
             }
@@ -204,6 +223,15 @@ struct TrendsView: View {
         let total = d.tummyMin + d.sunMin
         if total <= 0 { return "" }
         return span == 7 ? S("describe.minutes", ["n": String(total)]) : String(total)
+    }
+
+    /// The day's sleep in hours to one decimal: "13.5 hr" over seven bars, the number alone over
+    /// fourteen. Nothing on a day with none.
+    private func sleepLabel(_ d: DayStat) -> String {
+        if d.sleepMin <= 0 { return "" }
+        let h = (Double(d.sleepMin) / 6).rounded() / 10
+        let text = h == h.rounded() ? String(Int(h)) : String(h)
+        return span == 7 ? S("amount.hours", ["n": text]) : text
     }
 
     /// The day's estimated ml; spit-ups with no amount guessed show as a count, "2×".
