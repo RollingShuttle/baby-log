@@ -162,6 +162,14 @@ button.linkish.danger { color: var(--danger); }
 .tile-feed .tile-big { color: var(--feed); }
 .tile-diaper .tile-big { color: var(--diaper); }
 .tile-sub { font-size: 13px; color: var(--muted); }
+.tile-sleep { background: #F1F3FA; border-color: #CDD3EA; cursor: pointer; }
+.tile-sleep.empty { cursor: default; }
+.tile-sleep .tile-big { color: var(--sleep); }
+.tile-sleep.on { background: #E6E9F7; border-color: var(--sleep); }
+.tile-act { margin-top: 6px; }
+.tile-sleep .primary { background: var(--sleep); border-color: var(--sleep); }
+.tile-sleep button.primary:hover { background: #3A4889; }
+.tile-sleep .stale { margin-top: 6px; }
 
 .running {
   margin-top: 12px; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--line);

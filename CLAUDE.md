@@ -415,3 +415,15 @@ Feeding has *Sleep per day* and the day table a sleep line. PC: More ▾ → *Sl
 `amount.hours` "{n} hr": i18n.js skips a template with fewer than two Latin letters, so
 "{h} h" never matched. The PC's "New sleep" / "New pump" / "New note" titles were English in
 Chinese mode; the lower-case type words are now in strings.json (`type.*Lower`).
+
+**29 Dec 2026 — the PC's sleep tile.** The owner looked at the PC for the sleep Mom had just
+started on her phone and saw nothing: the file arrived ~20 s later (the app read it within its
+30 s poll), but the PC only showed a sleep while one ran, as a card, so there was no telling.
+The Now panel now has a third tile, `sleepTile(now)` in app.js, beside Last feed / Last diaper:
+the running sleep of any device (live clock, *Sleeping since*, **End sleep** → `stopNowFor`), or
+**Awake** with the time since `Core.lastOf(state.events, "sleep")` ended and **Start sleep**
+(`sleepButton`); a div, since it holds a button; it opens that sleep's editor and carries the
+six-hour stale warning. Running cards are for feeds only now. The same screenshot showed English
+in Chinese mode, fixed: `i18n.js` takes a one-letter template when every placeholder is a whole
+number (`WHOLE` = m h d w, `(\d+)`), so "45 m" → 45分 and "Sleep 38 m" → 睡了 38分; the singular
+ages (`age.monthsWeek` "{m} months {w} week" etc.); `now.sleepsWord` for the totals' "3 sleeps".

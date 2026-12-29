@@ -84,7 +84,7 @@ label. The **Settings** tab carries a small number while anything is under Needs
 
 | Screen | What it is for |
 |---|---|
-| **Today** | The entry screen. At the top, the *Now* panel: **Last feed** and **Last diaper** tiles with "45 m ago", a sleep that is running with a live clock and **Stop**, the usual gap ("Usually every 2 h 40 m · next around 14:20"), and today's totals against the pediatrician's targets when you have set them. Below it the day sheet in the hospital's layout — **Feeding** on the left, **Diapers** on the right, **Other** underneath for sleeps, pumps, weights, tummy time, sun time, spit-ups, health and notes — with **‹ prev** / **next ›** to walk through the days. Then the log buttons: **Feed**, **Wet** / **Dirty** / **Both**, **Sleep**, **Pump**, **Weight**, **More ▾** (Sleep, start–end, Tummy time, Sun time, Spit-up, Health, Note), and **Catch up** for a paper slip. |
+| **Today** | The entry screen. At the top, the *Now* panel: **Last feed** and **Last diaper** tiles with "45 m ago", and a third tile for sleep: while a sleep runs — started here or on either phone — **Sleeping…** with a live clock, *Sleeping since 12:13 · Mom* and **End sleep**; otherwise **Awake** with the time since the last sleep ended, that sleep (*10:15–11:16 · Sleep 1 h 1 m*) and **Start sleep**. Clicking the tile opens that sleep to change its start, end or where. Then the usual gap ("Usually every 2 h 40 m · next around 14:20"), and today's totals against the pediatrician's targets when you have set them. Below it the day sheet in the hospital's layout — **Feeding** on the left, **Diapers** on the right, **Other** underneath for sleeps, pumps, weights, tummy time, sun time, spit-ups, health and notes — with **‹ prev** / **next ›** to walk through the days. Then the log buttons: **Feed**, **Wet** / **Dirty** / **Both**, **Sleep**, **Pump**, **Weight**, **More ▾** (Sleep, start–end, Tummy time, Sun time, Spit-up, Health, Note), and **Catch up** for a paper slip. |
 | **Trends** | **Milk through the day** draws each of the last 7 days' bottles adding up hour by hour (today in blue, a dashed line at the time now) and says under it: *Today so far*, *Due since the last feed at 07:30, at the usual pace* (the milk the last days drank in that stretch, at most one bottle — he is usually just due a feed, not having a small day), and in bold *Today should end near …*: today so far, plus that, plus what the last days drank after this time of day. Then **Average day …** for comparison. Above the table, **Sleep per day**: a bar for each of the last 14 days with the hours on top
 (*13.5 hr* · *13.5小时*); a sleep counts whole on the day it began, so a night from 21:00 to 06:00
 is nine hours on the first day, and a running one counts up to now — the same numbers as the
@@ -121,8 +121,10 @@ same chart, and the day's sleeps under each row of its day table. Then **Tummy t
   name, which becomes the first chip from then on. The name goes into the entry and into the
   `formula` column of `Baby Log.xlsx`.
 - **Sleep** starts a sleep clock at once (with the same Undo / Edit notice); the button then
-  reads **Sleeping…** and opens it so you can **Stop now**. A sleep nobody stopped is *not*
-  stopped for you: after six hours the card says *forgot to stop it?* with **Set end time**.
+  reads **Sleeping…** and opens it so you can **Stop now**. The sleep tile on the Now panel does
+  the same with **Start sleep** and **End sleep**, and shows a sleep either phone started within
+  half a minute of its file arriving through iCloud. A sleep nobody stopped is *not*
+  stopped for you: after six hours the tile says *forgot to stop it?* with **Set end time**.
   A sleep that is already over goes in through **More ▾ → Sleep, start–end** (睡觉（填起止时间）):
   **Start** and **End**, and a blank End keeps it running. The iPhone does the same: **Start
   sleep · 开始睡觉** on Today, **End sleep · 结束睡觉** when he wakes, or *… → Sleep* with
@@ -244,7 +246,7 @@ The rule you asked for: **every entry can be changed or deleted from every devic
 obvious how.** Anything that shows an entry opens it.
 
 **On the PC**, click any of these and the entry opens in its editor: the **Last feed** / **Last
-diaper** tiles, a running feed or sleep card, any cell of the day sheet (feeding or diapers side,
+diaper** tiles, the sleep tile (the running sleep, or the last one), a running feed card, any cell of the day sheet (feeding or diapers side,
 the By column, the note), any row under **Other**, a row in **Growth** or **Health**, a bar or dot
 in the rhythm chart, a row under Settings → **Needs check** or **Deleted**, and **Edit** on the
 notice that follows a one-click diaper.

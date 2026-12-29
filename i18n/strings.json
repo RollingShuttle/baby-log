@@ -169,6 +169,16 @@
       "where": "header subtitle under two weeks, e.g. 2 days old",
       "zh-Hans": "{n}天大"
     },
+    "age.monthWeek": {
+      "en": "{m} month {w} week",
+      "where": "PC header age (Core.ageText): one month and one week",
+      "zh-Hans": "{m}个月{w}周"
+    },
+    "age.monthWeeks": {
+      "en": "{m} month {w} weeks",
+      "where": "PC header age (Core.ageText): one month and some weeks",
+      "zh-Hans": "{m}个月{w}周"
+    },
     "age.months.one": {
       "en": "{n} month",
       "where": "header subtitle from eight weeks",
@@ -178,6 +188,11 @@
       "en": "{n} months",
       "where": "header subtitle from eight weeks",
       "zh-Hans": "{n}个月"
+    },
+    "age.monthsWeek": {
+      "en": "{m} months {w} week",
+      "where": "PC header age (Core.ageText): one week past the months",
+      "zh-Hans": "{m}个月{w}周"
     },
     "age.monthsWeeks": {
       "en": "{m} months {w} weeks",
@@ -193,6 +208,11 @@
       "en": "{n} weeks",
       "where": "header subtitle, whole weeks",
       "zh-Hans": "{n}周"
+    },
+    "age.weeksDay": {
+      "en": "{w} weeks {d} day",
+      "where": "PC header age (Core.ageText): weeks and one day",
+      "zh-Hans": "{w}周{d}天"
     },
     "age.weeksDays": {
       "en": "{w} weeks {d} days",
@@ -1859,6 +1879,11 @@
       "where": "error when a Switch or Stop finds the entry changed elsewhere",
       "zh-Hans": "{who}已更新——请再看一遍"
     },
+    "now.awake": {
+      "en": "Awake",
+      "where": "PC Now panel: the sleep tile's label after the last sleep ended; its big number is the time since",
+      "zh-Hans": "醒着"
+    },
     "now.bottleTotal": {
       "en": "{amount} bottle",
       "where": "Now and Day totals: today's bottle total",
@@ -1898,6 +1923,11 @@
       "en": "Last feed",
       "where": "Now: the left tile's label",
       "zh-Hans": "上次喂奶"
+    },
+    "now.lastSleep": {
+      "en": "Last sleep",
+      "where": "PC Now panel: the sleep tile's label when the last sleep has no end and no timer",
+      "zh-Hans": "上次睡觉"
     },
     "now.mergeIntoOne": {
       "en": "Merge into one",
@@ -1968,6 +1998,11 @@
       "en": "{n} sleeps · {duration}",
       "where": "Now totals",
       "zh-Hans": "{n} 次睡觉 · {duration}"
+    },
+    "now.sleepsWord": {
+      "en": "sleeps",
+      "where": "PC Now panel totals: the word after the count (3 sleeps)",
+      "zh-Hans": "次睡觉"
     },
     "now.syncingWhenOpen": {
       "en": "Syncing whenever this screen is open.",

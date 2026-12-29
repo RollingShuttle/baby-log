@@ -504,10 +504,12 @@ function renderNow() {
       el("span", { class: "tile-label" }, "Last diaper"),
       ld ? el("span", { class: "tile-big", "data-since": ld.time }, `${Core.sinceText(now - ms(ld.time))} ago`)
         : el("span", { class: "tile-big" }, "—"),
-      el("span", { class: "tile-sub" }, ld ? tileSub(ld) : "No diaper yet"))));
+      el("span", { class: "tile-sub" }, ld ? tileSub(ld) : "No diaper yet")),
+    sleepTile(now)));
 
-  // Every running feed or sleep, whichever device started it.
-  const runs = running();
+  // A feed still on a timer from before 27 Sep 2026, whichever device started it; a running
+  // sleep lives in its tile above.
+  const runs = running("feed");
   for (const ev of runs) kids.push(runningCard(ev, now));
   const feeds = runs.filter((ev) => ev.type === "feed");
   if (feeds.length >= 2) {
@@ -543,9 +545,53 @@ function renderNow() {
     t.breast_s ? el("span", { class: "total" }, el("b", {}, String(Math.round(t.breast_s / 60))), " min breast") : null,
     total(t.wet, "wet", tg.wet_per_day),
     total(t.dirty, "dirty", tg.dirty_per_day),
-    t.sleeps ? el("span", { class: "total" }, el("b", {}, String(t.sleeps)), ` ${t.sleeps === 1 ? "sleep" : "sleeps"} · `, Core.sinceText(t.sleep_s * 1000)) : null,
+    // Three text nodes, so "sleeps" and "5 h 38 m" each translate whole (now.sleepsWord, since.*).
+    t.sleeps ? el("span", { class: "total" }, el("b", {}, String(t.sleeps)), ` ${t.sleeps === 1 ? "sleep" : "sleeps"}`, " · ", Core.sinceText(t.sleep_s * 1000)) : null,
     t.pumps ? el("span", { class: "total" }, el("b", {}, String(t.pumps)), ` pumped · ${amount(t.pump_ml)}`) : null));
   card.replaceChildren(...kids);
+}
+
+/* Sleep, as on the iPhone (27 Dec 2026): always there, so a sleep the phone has started shows
+   the moment its file arrives and anyone can see whether one is going. Running (any device's):
+   its clock, since when, and End sleep. Otherwise how long he has been awake, the last sleep,
+   and Start sleep. The tile opens that sleep's editor — start, end, where — like the others; it
+   is a div, not a button, because it holds a button of its own. */
+function sleepTile(now) {
+  const run = running("sleep")[0] || null;
+  const last = run || Core.lastOf(state.events, "sleep", new Date(now));
+  const open = () => last && openEditor({ event: last });
+  const act = (label, fn, cls) => el("button", { class: cls, type: "button",
+    onclick: (e) => { e.stopPropagation(); fn(); } }, label);
+  const who = (ev) => (ev.logged_by ? [" · ", el("span", {}, ev.logged_by)] : []);
+  const where = (ev) => (ev.data && ev.data.where ? [" · ", el("span", {}, ev.data.where)] : []);
+  let label, big, sub, action, stale = null;
+  if (run) {
+    label = "Sleeping…";
+    big = el("span", { class: "tile-big", "data-elapsed": run.time }, Core.sinceText(now - ms(run.time)));
+    sub = [`Sleeping since ${Core.fmtTime(run.time)}`, ...where(run), ...who(run)];
+    action = act("End sleep", () => stopNowFor(run), "primary");
+    // Never stopped for anyone: after six hours it asks, with the editor's End one click away.
+    if (Core.staleTimer(run, now)) {
+      stale = el("div", { class: "stale", onclick: (e) => e.stopPropagation() },
+        "Running for over six hours — forgot to stop it?",
+        el("button", { class: "ghost", type: "button", onclick: () => openEditor({ event: run, focusEnd: true }) }, "Set end time"));
+    }
+  } else if (last && last.end) {
+    label = "Awake";
+    big = el("span", { class: "tile-big", "data-elapsed": last.end }, Core.sinceText(now - ms(last.end)));
+    sub = [`${Core.fmtTime(last.time)}–${Core.fmtTime(last.end)}`, " · ",
+      ...describeNodes(Core.describe(last, unit())), ...who(last)];
+    action = act("Start sleep", sleepButton, "ghost");
+  } else {
+    label = last ? "Last sleep" : "Sleep";
+    big = el("span", { class: "tile-big" }, "—");
+    sub = last ? tileSub(last) : ["No sleep yet"];
+    action = act("Start sleep", sleepButton, "ghost");
+  }
+  return el("div", { class: `tile tile-sleep${run ? " on" : ""}${last ? "" : " empty"}`, onclick: open },
+    el("span", { class: "tile-label" }, label), big,
+    el("span", { class: "tile-sub" }, ...sub),
+    el("span", { class: "tile-act" }, action), stale);
 }
 
 function runningCard(ev, now) {

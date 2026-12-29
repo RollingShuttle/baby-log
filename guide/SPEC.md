@@ -449,8 +449,11 @@ font stack. `<title>Baby Log</title>` exactly (the launcher finds the window by 
 goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
 
 - **Today** (the entry screen): the Now panel — since-last tiles for feed and diaper (each opens
-  that entry's editor), every running feed/sleep as a card with the live timer and Switch/Stop
-  (opens its editor; works whichever device started it), a stale-timer warning row, usual gap and
+  that entry's editor) and a sleep tile (29 Dec 2026, as on the iPhone): the running sleep of any
+  device with its live clock, *Sleeping since* and **End sleep**, else **Awake** with the time since
+  `Core.lastOf(events, "sleep")` ended, that sleep and **Start sleep**; it opens that sleep's
+  editor, and carries the six-hour stale warning. A feed still on a pre-v3 timer keeps its card
+  with the live timer and Switch/Stop (opens its editor; works whichever device started it), a stale-timer warning row, usual gap and
   next-feed guess, today's totals with targets when set — then the **day sheet** in the paper's
   two-column layout (feeding | diapers), followed by an **Other** section listing every sleep,
   pump, growth, health and note of the day in time order, `‹ prev / next ›` day navigation, and

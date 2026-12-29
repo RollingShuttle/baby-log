@@ -12,6 +12,8 @@
   const KEY = "bl.pc.lang";
   const ATTRS = ["placeholder", "title", "aria-label"];
   const SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1 };
+  // The placeholders that only ever hold a whole number: since.* durations and the ages.
+  const WHOLE = /^[mhdw]$/;
   const LIST_JOINS = [", ", " + "];
 
   function choice() {
@@ -74,14 +76,19 @@
       const zh = e["zh-Hans"];
       if (!en || en === zh) continue;
       if (/\{[a-zA-Z]+\}/.test(en)) {
-        // A template must carry words of its own, or "{a}" would match every text on the page.
-        if (en.replace(/\{[a-zA-Z]+\}/g, "").replace(/[^A-Za-z]/g, "").length < 2) continue;
+        // A template must carry words of its own, or "{a}" would match every text on the page —
+        // except a clock unit after whole numbers only: "{m} m" can take "45 m" and nothing else.
+        const letters = en.replace(/\{[a-zA-Z]+\}/g, "").replace(/[^A-Za-z]/g, "").length;
+        const allWhole = (en.match(/\{[a-zA-Z]+\}/g) || []).every((p) => WHOLE.test(p.slice(1, -1)));
+        if (letters < 2 && !(letters === 1 && allWhole)) continue;
         // {n} is always a number (a count, an amount, a percentile label such as "<1"); held to
         // that, "{n} entry" cannot take "Bulk entry" for a count nor "{n} cm" half a growth line.
+        // {m} {h} {d} {w} are whole minutes, hours, days, weeks (or months in an age).
         const names = [];
         const body = escapeRe(en).replace(/\\\{([a-zA-Z]+)\\\}/g, (m, n) => {
           names.push(n);
-          return n === "n" ? "([<>]?-?\\d[\\d,.]*)" : "(.+?)";
+          if (n === "n") return "([<>]?-?\\d[\\d,.]*)";
+          return WHOLE.test(n) ? "(\\d+)" : "(.+?)";
         });
         templates.push({ re: new RegExp("^" + body + "$"), names, zh, en, len: en.length, dotted: en.indexOf(" · ") >= 0 });
       } else if (!exact.has(en)) {

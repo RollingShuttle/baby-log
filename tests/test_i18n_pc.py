@@ -39,6 +39,19 @@ class TestStatic(unittest.TestCase):
                 if piece.strip():
                     self.assertIn(piece, src, key)
 
+    def test_sleep_tile_texts_are_the_tables_english(self):
+        # The Now panel's sleep tile (29 Dec 2026): a running sleep from any device, its End
+        # sleep, or Awake and Start sleep. Every text it shows must be a table entry, quoted the
+        # same in app.js, or the tile stays English in Chinese mode.
+        src = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("sleepTile(now)", src)
+        self.assertIn('const runs = running("feed");', src)   # the sleep is in its tile, once
+        english = {v["en"] for v in TABLE.values() if isinstance(v.get("en"), str)}
+        for text in ("Sleeping…", "Awake", "Last sleep", "End sleep", "Start sleep", "No sleep yet",
+                     "Running for over six hours — forgot to stop it?", "Set end time", "sleeps"):
+            self.assertIn(text, english)
+            self.assertIn(f'"{text}"', src)
+
     def test_bundled_into_the_exe(self):
         for f in ("build_exe.bat", "tools/update.py"):
             self.assertIn("strings.json", (ROOT / f).read_text(encoding="utf-8"), f)
@@ -85,6 +98,10 @@ const out = {
   sleep: [t("Sleep per day"), t("Last 14 days · a sleep counts on the day it began"), t("13.5 hr"), t("0 hr"),
     t("3 sleeps"), t("1 sleep"), t("5 h 20 m"), t("Sleep, start–end"),
     t("New sleep"), t("New pump"), t("New note"), t("Delete diaper 14:05?")],
+  clock: [t("45 m"), t("45 m ago"), t("Sleep 38 m"), t("2 d"), t("3 h"), t("4.5 m"), t("m"), t("45 min"),
+    t("3 months 1 week (99 days)"), t("1 month 2 weeks"), t("1 month 1 week"), t("2 weeks 1 day")],
+  sleepTile: [t("Sleeping…"), t("Awake"), t("Last sleep"), t("Sleeping since 12:13"), t("End sleep"),
+    t("Start sleep"), t("No sleep yet"), t(" sleeps"), t("Running for over six hours — forgot to stop it?")],
 };
 console.log(JSON.stringify(out));
 """
@@ -121,6 +138,13 @@ class TestUnderNode(unittest.TestCase):
                                         "3 次睡觉", "1 次睡觉", "5小时20分", "睡觉（填起止时间）",
                                         "新建睡觉", "新建吸奶", "新建备注", zh("editor.confirmDelete")
                                         .replace("{type}", "尿布").replace("{time}", "14:05")])
+        # A clock unit of one letter after a whole number (29 Dec 2026): "45 m" is 45分, but a
+        # decimal, a bare letter or a longer word is left alone.
+        self.assertEqual(got["clock"], ["45分", "45分前", "睡了 38分", "2天", "3小时", "4.5 m", "m",
+                                        zh("describe.minutes").replace("{n}", "45"),
+                                        "3个月1周（99天）", "1个月2周", "1个月1周", "2周1天"])
+        self.assertEqual(got["sleepTile"], ["睡觉中…", "醒着", "上次睡觉", "12:13 开始睡觉", "结束睡觉",
+                                            "开始睡觉", "还没有睡觉记录", " 次睡觉", zh("running.staleSleep")])
         self.assertEqual(got["growthLine"], " · ".join([
             zh("describe.weight").replace("{weight}", kg.replace("{n}", "5.2")),
             zh("describe.length").replace("{length}", cm.replace("{n}", "59.7")),
