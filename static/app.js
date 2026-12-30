@@ -1976,7 +1976,13 @@ function renderTrends() {
         el("tbody", {}, ...rows)))),
     el("section", { class: "card" },
       el("div", { class: "h2" }, "24-hour rhythm",
-        el("span", { class: "sub" }, "feeds as bars by start time and breast length · wet and dirty as dots · night shaded · the dashed line is now"),
+        el("span", { class: "sub" }, rhythmSleep()
+          ? "feeds as bars by start time and breast length · sleep as the thin bar under them · wet and dirty as dots · night shaded · the dashed line is now"
+          : "feeds as bars by start time and breast length · wet and dirty as dots · night shaded · the dashed line is now"),
+        el("label", { class: "cu-check rh-toggle" },
+          el("input", { type: "checkbox", checked: rhythmSleep(),
+            onchange: (e) => { setRhythmSleep(e.target.checked); renderTrends(); } }),
+          el("span", {}, "Show sleep")),
         el("span", { class: "gw-seg" }, ...[7, 14].map((n) => el("button", {
           type: "button", class: rhythmDays() === n ? "on" : "",
           onclick: () => { setRhythmDays(n); renderTrends(); },
@@ -1987,6 +1993,7 @@ function renderTrends() {
         el("span", {}, el("i", { style: "background:#E4A374" }), "bottle only"),
         el("span", {}, el("i", { style: "background:var(--wet); border-radius:50%" }), "wet"),
         el("span", {}, el("i", { style: "background:var(--dirty); border-radius:50%" }), "dirty"),
+        rhythmSleep() ? el("span", {}, el("i", { style: "background:var(--sleep)" }), "sleep") : null,
         el("span", {}, el("i", { style: "background:var(--night); border:1px solid var(--line)" }), `night ${(state.settings || {}).night_from || "21:00"}–${(state.settings || {}).night_to || "07:00"}`))));
 }
 
@@ -2214,12 +2221,47 @@ function rhythmDays() {
 function setRhythmDays(n) {
   try { localStorage.setItem("bl.pc.rhythm_days", String(n)); } catch { /* a convenience only */ }
 }
+// Sleep in the rhythm, on unless switched off (owner's request, 30 Dec 2026: shown by choice).
+function rhythmSleep() {
+  try { return localStorage.getItem("bl.pc.rhythm_sleep") !== "0"; } catch { return true; }
+}
+function setRhythmSleep(on) {
+  try { localStorage.setItem("bl.pc.rhythm_sleep", on ? "1" : "0"); } catch { /* a convenience only */ }
+}
+
+/** Each day's sleeps as {ev, from, to} in hours of that day, by the strings' own wall clocks as
+    hourOf places a feed. Where the hours fell, not Core.totals' rule (a whole sleep on the day
+    it began): a sleep across midnight is in both rows, and one with no end runs to now. */
+function sleepSpans(days, now) {
+  const today = todayStr(), nowH = now.getHours() + now.getMinutes() / 60;
+  const first = days[0], last = days[days.length - 1];
+  const sleeps = [];
+  for (const ev of state.events) {
+    if (ev.type !== "sleep" || !ev.time) continue;
+    const sd = String(ev.time).slice(0, 10);
+    const ed = ev.end ? String(ev.end).slice(0, 10) : today;
+    if (ed < first || sd > last) continue;
+    sleeps.push({ ev, sd, sh: hourOf(ev.time), ed, eh: ev.end ? hourOf(ev.end) : nowH });
+  }
+  return days.map((day) => {
+    const out = [];
+    for (const s of sleeps) {
+      if (day < s.sd || day > s.ed) continue;
+      const from = day === s.sd ? s.sh : 0, to = day === s.ed ? s.eh : 24;
+      if (to > from) out.push({ ev: s.ev, from, to });     // false for NaN, a malformed time
+    }
+    return out;
+  });
+}
 
 // Hand-drawn SVG: one row per day, midnight to midnight, the oldest at the top and today at the
 // bottom. The dashed line is the time now, down every row, so what usually comes next is to its right.
 function rhythmChart(days) {
   // The day labels are "Sun 15 Nov", or "2026年11月15日 周日" in Chinese, which needs twice the room.
-  const W = 800, L = document.documentElement.lang === "zh-Hans" ? 140 : 70, R = 14, T = 24, RH = 40, B = 6;
+  // With sleep, each row gets a lane for it between the feed bars and the diaper dots.
+  const withSleep = rhythmSleep();
+  const W = 800, L = document.documentElement.lang === "zh-Hans" ? 140 : 70, R = 14, T = 24, B = 6;
+  const RH = withSleep ? 48 : 40, dotY = withSleep ? 40 : 30;
   const PW = W - L - R;
   const H = T + days.length * RH + B;
   const x = (h) => L + (h / 24) * PW;
@@ -2228,6 +2270,7 @@ function rhythmChart(days) {
   const nf = toH(s.night_from), nt = toH(s.night_to);
   const nightSpans = nf === null || nt === null ? [] : nf <= nt ? [[nf, nt]] : [[nf, 24], [0, nt]];
   const now = new Date();
+  const spans = withSleep ? sleepSpans(days, now) : null;
   const kids = [];
   for (let h = 0; h <= 24; h += 3) {
     kids.push(svg("line", { class: "rh-grid", x1: x(h), y1: T - 4, x2: x(h), y2: H - B }));
@@ -2238,6 +2281,14 @@ function rhythmChart(days) {
     for (const [a, b] of nightSpans) kids.push(svg("rect", { class: "rh-night", x: x(a), y: y0, width: x(b) - x(a), height: RH }));
     kids.push(svg("line", { class: "rh-grid", x1: L, y1: y0 + RH, x2: W - R, y2: y0 + RH }));
     kids.push(svg("text", { class: "rh-day", x: L - 8, y: y0 + RH / 2 + 4, "text-anchor": "end" }, document.createTextNode(Core.fmtDay(day))));
+    for (const sp of spans ? spans[i] : []) {
+      const ev = sp.ev;
+      const tip = ev.end ? `${Core.fmtTime(ev.time)}–${Core.fmtTime(ev.end)} · ${Core.describe(ev, unit())}`
+        : `Sleeping since ${Core.fmtTime(ev.time)}`;
+      kids.push(svg("rect", { class: `rh-sleep${ev.end ? "" : " running"}`, x: x(sp.from), y: y0 + 25,
+        width: Math.max(2, x(sp.to) - x(sp.from)), height: 8, rx: 2, onclick: () => openEditor({ event: ev }) },
+        svg("title", {}, document.createTextNode(tip))));
+    }
     for (const ev of Core.onDay(state.events, day)) {
       const h = hourOf(ev.time);
       const open = () => openEditor({ event: ev });
@@ -2249,8 +2300,8 @@ function rhythmChart(days) {
           title(`${Core.fmtTime(ev.time)} · ${Core.describe(ev, unit())}`)));
       } else if (ev.type === "diaper") {
         const dd = ev.data;
-        if (dd.wet) kids.push(svg("circle", { class: "rh-wet", cx: x(h), cy: y0 + 30, r: 3.5, onclick: open }, title(`${Core.fmtTime(ev.time)} · ${Core.describe(ev, unit())}`)));
-        if (dd.dirty) kids.push(svg("circle", { class: "rh-dirty", cx: x(h) + (dd.wet ? 6 : 0), cy: y0 + 30, r: 3.5, onclick: open }, title(`${Core.fmtTime(ev.time)} · ${Core.describe(ev, unit())}`)));
+        if (dd.wet) kids.push(svg("circle", { class: "rh-wet", cx: x(h), cy: y0 + dotY, r: 3.5, onclick: open }, title(`${Core.fmtTime(ev.time)} · ${Core.describe(ev, unit())}`)));
+        if (dd.dirty) kids.push(svg("circle", { class: "rh-dirty", cx: x(h) + (dd.wet ? 6 : 0), cy: y0 + dotY, r: 3.5, onclick: open }, title(`${Core.fmtTime(ev.time)} · ${Core.describe(ev, unit())}`)));
       }
     }
   });

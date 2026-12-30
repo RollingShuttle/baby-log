@@ -500,7 +500,9 @@ goodbye handler sets `document.title = "Baby Log (closed)"` as whiskey's does.
   amount on top, `2×` for spit-ups with no amount), *Milk through the day* (each of the last 7
   days' bottles as a cumulative step line, today in blue, and the forecast under it —
   `static/intake.js`, the rule below), and the 24-hour rhythm chart (inline SVG, no library: feeds
-  as bars by start time and breast length, wet/dirty as dots, night shaded) for the last 7 days.
+  as bars by start time and breast length, sleep as a thin bar under them where its hours fell —
+  split at midnight, one with no end to now, `sleepSpans`; *Show sleep* hides it,
+  `localStorage["bl.pc.rhythm_sleep"]` — wet/dirty as dots, night shaded) for the last 7 days.
   **More ▾** has *Sleep, start–end* (the sleep editor for a new sleep: Start and End, a blank End
   keeps it running — the **Sleep** button is the one-click timer), *Tummy time* and *Sun time*, both opening the tummy editor, whose *Tummy time* |
   *Sun time* switch sets `activity`. **More ▾ → Spit-up** opens the spit-up editor: *Estimated
@@ -752,7 +754,15 @@ Nothing is stored in settings for this, so both phones and the PC agree without 
 ### 8.2 Since-last and next feed
 
 `last_feed` is the most recent feed by `time`.
-`usual_gap` is `Core.usualGapMs`; `next_feed_at = last_feed.time + usual_gap`. Hints, never alarms.
+On the PC (`/api/now`), `usual_gap` is `rollup.feed_gap_ms`: the median of the gaps that began
+within 2 hours of the last feed's clock time in the 7 days before it, or `Core.usualGapMs` (the
+median of the last five gaps) until there are three; `next_feed_at = last_feed.time + usual_gap`.
+Hints, never alarms. The frozen web app in `docs/` keeps `Core.usualGapMs` alone. Chosen on 30 Dec
+2026 by replaying every feed since 1 Oct (860): the last five gaps mixed the night's long stretch
+into the day and the day into the night and were off by 59 min on average (81 in the second half
+of December, as the nights lengthened); the time-of-day gap by 47 (63), 74% of feeds within an
+hour against 66%, better in 13 of 14 weeks, about as good for any look-back of 5–14 days and
+±1.5–2 h.
 
 ### 8.3 Editing and deleting — the rule the owner asked for
 
@@ -794,8 +804,10 @@ day's tummy-time and sun-time minutes added up (`rollup.tummy_minutes`, `rollup.
 (`rollup.spitup_totals`).
 
 **The milk forecast** (Trends, PC and iPhone; `static/intake.js`, `AppModel.intakeForecast`,
-`tests/fixtures/intake_cases.json`). The past days are the 6 (iPhone 7-day view) or 13 days before
-today with a bottle total above 0. A day's curve is its running total with each feed's ml spread
+`tests/fixtures/intake_cases.json`). The past days are the 6 days before today with a bottle total
+above 0 (on the iPhone in either view: 13 days ran about 10 ml low and were further off, 69 ml
+against 66, in a re-check over 83 days on 30 Dec 2026, which found the rule otherwise sound — any
+look-back of 3–6 days did as well). A day's curve is its running total with each feed's ml spread
 evenly over the gap since the feed before it (since midnight for the first); `last` is the hour of
 today's latest feed at or before now (midnight before the first). Then
 `after = mean(total − curve(now))`, `due = min(max(0, mean(curve(now) − curve(last))), one typical

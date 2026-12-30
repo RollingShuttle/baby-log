@@ -1944,6 +1944,11 @@
       "where": "Now: appended to the gap line after ' · '",
       "zh-Hans": "下次约 {time}"
     },
+    "now.nextAroundPast": {
+      "en": "next around {time} (past)",
+      "where": "Now: the gap line's guess once its time has passed (one text, or {time} took the (past) with it)",
+      "zh-Hans": "下次约 {time}（已过）"
+    },
     "now.noDiaperYet": {
       "en": "No diaper yet",
       "where": "Now: the diaper tile's sub line before any diaper",
@@ -3520,14 +3525,24 @@
       "zh-Hans": "24 小时节律图"
     },
     "trends.rhythmPhone": {
-      "en": "each dot is one entry, by its time of day; the dashed line is now",
+      "en": "each dot is one entry, by its time of day; sleep is a bar from falling asleep to waking; the dashed line is now",
       "where": "Trends (iOS): footer under the 24-hour rhythm chart",
-      "zh-Hans": "每个点是一条记录，按一天中的时间排列；虚线是现在"
+      "zh-Hans": "每个点是一条记录，按一天中的时间排列；睡觉是从入睡到醒来的横条；虚线是现在"
+    },
+    "trends.rhythmShowSleep": {
+      "en": "Show sleep",
+      "where": "PC Trends: the rhythm chart's switch for the sleep bars",
+      "zh-Hans": "显示睡觉"
     },
     "trends.rhythmSub": {
       "en": "feeds as bars by start time and breast length · wet and dirty as dots · night shaded · the dashed line is now",
       "where": "PC Trends: the chart sub heading",
       "zh-Hans": "喂奶按开始时间画成条，长度为母乳时长 · 尿湿和便便为点 · 夜间加阴影 · 虚线是现在"
+    },
+    "trends.rhythmSubSleep": {
+      "en": "feeds as bars by start time and breast length · sleep as the thin bar under them · wet and dirty as dots · night shaded · the dashed line is now",
+      "where": "PC Trends: the rhythm chart's sub heading while sleep is shown",
+      "zh-Hans": "喂奶按开始时间画成条，长度为母乳时长 · 下面的细条是睡觉 · 尿湿和便便为点 · 夜间加阴影 · 虚线是现在"
     },
     "trends.rowOpensDay": {
       "en": "a row opens that day",

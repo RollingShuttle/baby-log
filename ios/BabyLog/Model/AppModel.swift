@@ -28,7 +28,16 @@ struct DayStat: Identifiable {
     let spitupMl: Int         // their estimated ml, summed, half up; never taken off the feeds
     let sleeps: Int           // the sleeps that began this day
     let sleepMin: Int         // their minutes, whole span on the start day, a running one to now (Core.totals)
+    let sleepSpans: [SleepSpan] // where this day's hours of sleep fell, for the rhythm chart
     var id: String { day }
+}
+
+/// A stretch of sleep within one day, in hours since local midnight. A sleep across midnight is
+/// two spans, one in each day's row; one with no end runs to now (the PC's sleepSpans).
+struct SleepSpan: Identifiable {
+    let id: Int
+    let from: Double
+    let to: Double
 }
 
 /// What the intake chart says about today (the rule and why: static/intake.js).
@@ -684,8 +693,10 @@ final class AppModel: ObservableObject {
 
     /// Hours since local midnight of a record's start, read off the time string itself (the
     /// writer's clock, never re-zoned).
-    private func hourOf(_ rec: Record) -> Double? {
-        guard let time = rec.time, time.count >= 16,
+    private func hourOf(_ rec: Record) -> Double? { hourOf(rec.time) }
+    /// The wall clock written in the string, as the PC's hourOf reads it.
+    private func hourOf(_ time: String?) -> Double? {
+        guard let time = time, time.count >= 16,
               let h = Int(time.dropFirst(11).prefix(2)), let m = Int(time.dropFirst(14).prefix(2)) else { return nil }
         return Double(h) + Double(m) / 60
     }
@@ -698,6 +709,16 @@ final class AppModel: ObservableObject {
         let today = Names.dayOf(Date())
         let now = hourNow
         let nowDate = Date()
+        // Every sleep that reaches into the window, by the days and hours its strings say.
+        let first = Names.shiftDay(today, -(n - 1))
+        var asleep: [(sd: String, sh: Double, ed: String, eh: Double)] = []
+        for rec in events where rec.type == "sleep" {
+            guard let sh = hourOf(rec) else { continue }
+            let ed = rec.end.map { Names.localDate($0) } ?? today
+            let eh: Double? = rec.end == nil ? now : hourOf(rec.end)
+            guard let endHour = eh, ed >= first, rec.day <= today else { continue }
+            asleep.append((sd: rec.day, sh: sh, ed: ed, eh: endHour))
+        }
         var out: [DayStat] = []
         for back in stride(from: n - 1, through: 0, by: -1) {
             let day = Names.shiftDay(today, -back)
@@ -728,6 +749,12 @@ final class AppModel: ObservableObject {
             let spitMl = spits.reduce(0.0) { $0 + max(0, $1.number("ml") ?? 0) }
             let sleeps = todays.filter { $0.type == "sleep" }
             let sleepSec = sleeps.reduce(0.0) { $0 + sleepSeconds($1, now: nowDate) }
+            var spans: [SleepSpan] = []
+            for s in asleep where s.sd <= day && day <= s.ed {
+                let from = s.sd == day ? s.sh : 0
+                let to = s.ed == day ? s.eh : 24
+                if to > from { spans.append(SleepSpan(id: spans.count, from: from, to: to)) }
+            }
             let parts = day.split(separator: "-")
             let label = parts.count == 3 ? "\(Int(parts[1]) ?? 0)/\(Int(parts[2]) ?? 0)" : day
             out.append(DayStat(day: day, label: label, isToday: isToday, feeds: feeds.count, ml: running,
@@ -741,7 +768,8 @@ final class AppModel: ObservableObject {
                                spitups: spits.count,
                                spitupMl: Int(min(spitMl, 1_000_000).rounded()),
                                sleeps: sleeps.count,
-                               sleepMin: Int(min(sleepSec / 60, 1_000_000).rounded())))
+                               sleepMin: Int(min(sleepSec / 60, 1_000_000).rounded()),
+                               sleepSpans: spans))
         }
         return out
     }

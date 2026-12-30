@@ -463,7 +463,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
         child = _current_child()
         evs = _events_for(child)
         last_feed = rollup_mod.last_of(evs, "feed", now)
-        gap = rollup_mod.usual_gap_ms(evs, "feed")
+        gap = rollup_mod.feed_gap_ms(evs, now)
         return jsonify({
             "ok": True, "now": store_mod.iso_local(now),
             "last_feed": last_feed,
@@ -471,7 +471,7 @@ def create_app(config_path="config.yaml", *, app_folder=None, output_folder=None
             "running": [e for e in evs if rollup_mod.is_running(e)],
             "today": rollup_mod.totals(evs, now.strftime("%Y-%m-%d"), now),
             "usual_gap_s": None if gap is None else int(round(gap / 1000)),
-            "next_feed_at": rollup_mod.next_feed_at(evs),
+            "next_feed_at": rollup_mod.next_feed_at(evs, now),
             "targets": (child or {}).get("targets") or dict(store_mod.CHILD_TARGETS),
         })
 

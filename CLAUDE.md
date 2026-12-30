@@ -435,3 +435,22 @@ the tile was being written, PyInstaller read the code at its start, and the exe,
 was newer than every source, so `bundle.is_stale` said current for good. `bundle.mark_built`
 dates the exe by when its build began (`tools/update.py` and `build_exe.bat` both call it), so a
 file saved during a build is newer than the exe and the next Update rebuilds.
+
+**30 Dec 2026, later — sleep in the 24-hour rhythm.** The owner wanted a sleep trend that can be
+shown or not, and chose the rhythm over a switch on *Sleep per day*. A sleep is a thin indigo bar
+where its hours fell (not Core.totals' start-day rule): split at midnight, one with no end runs to
+now. PC: `sleepSpans(days, now)` in app.js, a lane between the feed bars and the dots (rows grow
+40 → 48 px), **Show sleep** beside the title (`localStorage["bl.pc.rhythm_sleep"]`, on unless
+"0"), a bar opens its sleep; `test_app.TestRhythmSleepSpans` runs the function out of app.js
+under Node. iPhone: `DayStat.sleepSpans`, a **Sleep** choice in the rhythm switch (BarMark
+xStart/xEnd under the dots; *All* includes it), the choice kept in `@AppStorage("bl.rhythm_kind")`.
+
+**30 Dec 2026, later — the feeding predictions re-checked.** The owner asked whether the next-feed
+guess and the milk forecast hold up, allowing for shifts of pattern that last days. Replayed over
+the journal (scripts in the session scratchpad, read-only): the Now panel's "next around" was off
+by 59 min on average and getting worse as the nights lengthened (81 in late December), because
+the last five gaps mix night into day. `rollup.feed_gap_ms` — the median gap after feeds within
+±2 h of the last one's clock time over 7 days, the old rule under three — is off by 47 (63),
+better in 13 of 14 weeks; `/api/now` uses it, `Core.usualGapMs` stays as the frozen web app's.
+The milk forecast was sound (66 ml off, no lean, 3–6 past days alike); only the iPhone's 14-day
+view looked back 13 days, so it now passes the last 7 days as the PC does.

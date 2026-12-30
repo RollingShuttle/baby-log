@@ -335,6 +335,10 @@ button.linkish.danger { color: var(--danger); }
 .rh-feed.bottle-only { fill: #E4A374; }
 .rh-wet { fill: var(--wet); cursor: pointer; }
 .rh-dirty { fill: var(--dirty); cursor: pointer; }
+.rh-sleep { fill: var(--sleep); opacity: 0.8; cursor: pointer; }
+.rh-sleep:hover { opacity: 1; }
+.rh-sleep.running { opacity: 0.45; }   /* still asleep: drawn to now, paler */
+.rh-toggle { font-weight: 400; }
 .legend { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 

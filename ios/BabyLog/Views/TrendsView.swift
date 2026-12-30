@@ -4,12 +4,13 @@ import SwiftUI
 /// Two pages behind a switch at the top. Feeding (the default): the last 7 or 14 days as
 /// charts: bottle ml, feeds, diapers (wet and dirty stacked), sleep hours, tummy and sun minutes (stacked), the day's milk
 /// as a cumulative line per day with a forecast for the rest of today, and the 24-hour rhythm (feeds, wet,
-/// dirty or all, as dots by time of day), then the same numbers as a table. Day labels are "M/d" strings, so those axes are categorical and keep their order.
+/// dirty as dots by time of day, sleep as bars, or all), then the same numbers as a table. Day labels are "M/d" strings, so those axes are categorical and keep their order.
 /// Weight: weight for age against China's standard (WeightForAgeSection).
 struct TrendsView: View {
     @EnvironmentObject var model: AppModel
     @State private var span = 7
-    @State private var rhythmKind = "feed"
+    // Kept, as the PC keeps its Show sleep switch: whoever looks at sleep looks at it every time.
+    @AppStorage("bl.rhythm_kind") private var rhythmKind = "feed"
     @State private var growthRange: Int? = nil     // nil: the default for the latest weighing
     @State private var page = "feeding"            // "feeding" or "weight"
 
@@ -49,7 +50,9 @@ struct TrendsView: View {
     @ViewBuilder private var feedingSections: some View {
         let stats = model.dailyStats(days: span)
         let labels = stats.map { $0.label }
-        let forecast = model.intakeForecast(stats)
+        // Six past days whichever span is shown, as the PC: thirteen lagged a growing baby (a
+        // backtest on 30 Dec 2026: off by 69 ml against 66, and 10 ml low on average).
+        let forecast = model.intakeForecast(Array(stats.suffix(7)))
         Section {
             Picker(S("tab.trends"), selection: $span) {
                 Text(S("trends.last7Days")).tag(7)
@@ -154,12 +157,20 @@ struct TrendsView: View {
                 Text(S("log.feed")).tag("feed")
                 Text(S("log.wet")).tag("wet")
                 Text(S("log.dirty")).tag("dirty")
+                Text(S("log.sleep")).tag("sleep")
                 Text(S("trends.rhythmAll")).tag("all")
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             Chart {
                 ForEach(stats) { d in
+                    // Under the dots, so a diaper changed in the night still shows on its sleep.
+                    ForEach(showsSleep ? d.sleepSpans : []) { s in
+                        BarMark(xStart: .value("from", s.from), xEnd: .value("to", s.to),
+                                y: .value("day", d.label), height: .fixed(8))
+                            .foregroundStyle(by: .value("kind", S("log.sleep")))
+                            .opacity(0.75)
+                    }
                     ForEach(rhythmPoints(d)) { pt in
                         PointMark(x: .value("hour", pt.hour), y: .value("day", d.label))
                             .foregroundStyle(by: .value("kind", pt.kind))
@@ -171,7 +182,7 @@ struct TrendsView: View {
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
             }
             .chartForegroundStyleScale([S("log.feed"): Color.blue, S("log.wet"): Color.teal,
-                                        S("log.dirty"): Color.brown])
+                                        S("log.dirty"): Color.brown, S("log.sleep"): Color.indigo])
             .chartLegend(rhythmKind == "all" ? .visible : .hidden)
             .chartXScale(domain: 0...24)
             .chartXAxis { AxisMarks(values: [0, 6, 12, 18, 24]) }
@@ -257,6 +268,8 @@ struct TrendsView: View {
         }
         .font(.footnote)
     }
+
+    private var showsSleep: Bool { rhythmKind == "sleep" || rhythmKind == "all" }
 
     private struct RhythmPoint: Identifiable {
         let id: Int

@@ -162,7 +162,7 @@ the ml/oz switch on its row or in Settings, while leftover and the amount drunk 
 bar along the bottom (**Today · Trends · Settings**); **Trends** with a switch at the top:
 *Feeding* (the default: bottle per day, milk through the day with a forecast — today so far,
 the milk due since the last feed, where today should end; the PC's rule, SPEC.md — feeds, diapers,
-the 24-hour rhythm) or *Weight* (the weight-for-age chart on China's growth standard); Siri;
+the 24-hour rhythm, whose switch shows feeds, wet, dirty, sleep as bars, or all) or *Weight* (the weight-for-age chart on China's growth standard); Siri;
 the Apple Watch app and its complication; TestFlight.
 
 Not yet: the pump timer, health, the bath type, photos, the outing checklist, reminders.

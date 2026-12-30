@@ -92,6 +92,25 @@ class TestIOS(unittest.TestCase):
         app = (IOS / "BabyLog" / "BabyLogApp.swift").read_text(encoding="utf-8")
         self.assertIn("model.wentToBackground()", app)
 
+    def test_sleep_in_the_rhythm(self):
+        # Trends' 24-hour rhythm can show sleep (30 Dec 2026): a Sleep choice beside feed, wet
+        # and dirty, bars from falling asleep to waking split at midnight as the PC's sleepSpans
+        # does, and the choice kept between visits.
+        model = (IOS / "BabyLog" / "Model" / "AppModel.swift").read_text(encoding="utf-8")
+        self.assertIn("let sleepSpans: [SleepSpan]", model)
+        self.assertIn("struct SleepSpan: Identifiable", model)
+        self.assertIn("let to = s.ed == day ? s.eh : 24", model)
+        view = (IOS / "BabyLog" / "Views" / "TrendsView.swift").read_text(encoding="utf-8")
+        self.assertIn('Text(S("log.sleep")).tag("sleep")', view)
+        self.assertIn('@AppStorage("bl.rhythm_kind") private var rhythmKind = "feed"', view)
+        self.assertIn('BarMark(xStart: .value("from", s.from), xEnd: .value("to", s.to)', view)
+        self.assertIn('S("log.sleep"): Color.indigo', view)
+        self.assertIn('rhythmKind == "sleep" || rhythmKind == "all"', view)
+
+    def test_the_milk_forecast_looks_back_six_days_in_either_span(self):
+        view = (IOS / "BabyLog" / "Views" / "TrendsView.swift").read_text(encoding="utf-8")
+        self.assertIn("model.intakeForecast(Array(stats.suffix(7)))", view)
+
     def test_sleep_timer_and_daily_sleep(self):
         # A sleep is started now and ended later, or typed in with its end (27 Dec 2026); the
         # running rule is Core.isRunning's (no end *and* a timer), the daily sum Core.totals'.

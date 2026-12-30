@@ -1007,6 +1007,21 @@ class TestNow(ChildCase):
         self.assertEqual(datetime.fromisoformat(d["next_feed_at"]).timestamp(),
                          datetime.fromisoformat("2026-09-23T17:30:00-05:00").timestamp())
 
+    def test_the_usual_gap_is_the_one_at_this_time_of_day(self):
+        # Three nights of 23:00 feeds five hours before the next, days of three-hour gaps: just
+        # after a 23:00 feed the panel says 5 h, not the last five gaps' 3 h (30 Dec 2026).
+        for day in (24, 25, 26):
+            for hm in ("10:00", "13:00", "16:00", "19:00", "20:00"):
+                self.event(time=f"2026-09-{day}T{hm}:00-05:00")
+            self.event(time=f"2026-09-{day}T23:00:00-05:00")
+            self.event(time=f"2026-09-{day + 1}T04:00:00-05:00")
+        self.event(time="2026-09-27T23:00:00-05:00")
+        d = self.c.get("/api/now").get_json()
+        self.assertEqual(d["usual_gap_s"], 5 * 3600)
+        from datetime import datetime
+        self.assertEqual(datetime.fromisoformat(d["next_feed_at"]).timestamp(),
+                         datetime.fromisoformat("2026-09-28T04:00:00-05:00").timestamp())
+
     def test_targets_come_from_the_current_child(self):
         self.c.post("/api/children", json={"child_id": self.kid["child_id"],
                                            "targets": {"feeds_per_day": 8, "wet_per_day": 6}})
@@ -1421,6 +1436,49 @@ class TestSyncNow(ChildCase):
         (src.parent / (ev["event_id"] + "-r2-abcd.json")).write_text(json.dumps(body), encoding="utf-8")
         r = self.c.post("/api/sync", json={})
         self.assertEqual(r.get_json()["new"], 1)
+
+
+
+SPANS_JS = r"""
+const src = require("fs").readFileSync(%(app)s, "utf8");
+const start = src.indexOf("function sleepSpans(");
+const body = src.slice(start, src.indexOf("\n}\n", start) + 3);
+const hourOf = (iso) => Number(String(iso).slice(11, 13)) + Number(String(iso).slice(14, 16)) / 60;
+const todayStr = () => "2026-12-30";
+const state = { events: %(events)s };
+const sleepSpans = new Function("state", "todayStr", "hourOf", body + "; return sleepSpans;")(state, todayStr, hourOf);
+const now = new Date(2026, 11, 30, 9, 30);
+const out = sleepSpans(["2026-12-28", "2026-12-29", "2026-12-30"], now)
+  .map((day) => day.map((s) => [s.ev.event_id, s.from, s.to]));
+console.log(JSON.stringify(out));
+"""
+
+
+class TestRhythmSleepSpans(unittest.TestCase):
+    """static/app.js's sleepSpans, run under Node from the file itself: the rhythm's sleep bars
+    sit where the hours fell (30 Dec 2026), so a sleep across midnight is in both rows."""
+
+    def test_where_the_hours_fell(self):
+        import _node
+        if not _node.NODE:
+            self.skipTest("no Node binary found (set BABY_LOG_NODE or install node)")
+        ev = lambda i, time, end, typ="sleep": {"event_id": i, "type": typ, "time": time, "end": end}
+        events = [
+            ev("nap", "2026-12-28T13:00:00-08:00", "2026-12-28T14:30:00-08:00"),
+            ev("night", "2026-12-28T22:00:00-08:00", "2026-12-29T02:15:00-08:00"),
+            ev("old", "2026-12-20T10:00:00-08:00", "2026-12-20T11:00:00-08:00"),   # before the window
+            ev("feed", "2026-12-29T03:00:00-08:00", None, "feed"),
+            ev("now", "2026-12-30T08:00:00-08:00", None),                         # running: to now
+            ev("bad", "2026-12-29T09:00:00-08:00", "2026-12-29T08:00:00-08:00"),  # ends before it starts
+        ]
+        rc, out, err = _node.run_js(SPANS_JS % {
+            "app": json.dumps(str(ROOT / "static" / "app.js")), "events": json.dumps(events)})
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(json.loads(out), [
+            [["nap", 13, 14.5], ["night", 22, 24]],
+            [["night", 0, 2.25]],
+            [["now", 8, 9.5]],
+        ])
 
 
 if __name__ == "__main__":

@@ -158,10 +158,48 @@ def usual_gap_ms(events, type, n=6):
     return _median([b - a for a, b in zip(starts, starts[1:])])
 
 
-def next_feed_at(events):
-    """last feed + usual gap, as a §3.2 string in this machine's zone; a hint, never an alarm."""
-    last = last_of(events, "feed")
-    gap = usual_gap_ms(events, "feed")
+def _clock_h(iso):
+    """The wall clock written in a §3.2 string, in hours (the rhythm chart's hourOf)."""
+    try:
+        return int(iso[11:13]) + int(iso[14:16]) / 60
+    except (TypeError, ValueError):
+        return None
+
+
+def feed_gap_ms(events, now=None, days=7, window_h=2):
+    """The usual gap after a feed at this time of day: the median of the gaps that began within
+    window_h hours of the latest feed's clock time in the `days` before it; usual_gap_ms until
+    there are three. The PC's Now panel shows it (Core.usualGapMs stays the frozen web app's).
+
+    A backtest over the journal (30 Dec 2026, 860 feeds from 1 Oct) chose it. The last five gaps
+    mix the long night stretch into the day and the day into the night: they were off by 59 min
+    on average, 81 in the second half of December as the nights lengthened; this is off by 47
+    (63), better in 13 of 14 weeks. Any look-back of 5-14 days and +-1.5-2 h did about as well;
+    a week still follows a change of pattern within a few days."""
+    cut = to_ms(now)                      # None is now: a feed typed for later is not the last
+    feeds = sorted((ms, e.get("time")) for e in events if e.get("type") == "feed"
+                   for ms in [to_ms(e.get("time"))] if ms is not None and ms <= cut)
+    if len(feeds) >= 2:
+        last_ms, here = feeds[-1][0], _clock_h(feeds[-1][1])
+        lo = last_ms - days * 86400 * 1000
+        gaps = []
+        for (a_ms, a_t), (b_ms, _) in zip(feeds, feeds[1:]):
+            h = _clock_h(a_t)
+            if a_ms < lo or h is None or here is None:
+                continue
+            d = abs(h - here) % 24
+            if min(d, 24 - d) <= window_h:
+                gaps.append(b_ms - a_ms)
+        if len(gaps) >= 3:
+            return _median(gaps)
+    return usual_gap_ms([{"type": "feed", "time": t} for _, t in feeds], "feed")
+
+
+def next_feed_at(events, now=None):
+    """last feed + its usual gap at that time of day (feed_gap_ms), as a §3.2 string in this
+    machine's zone; a hint, never an alarm."""
+    last = last_of(events, "feed", now)
+    gap = feed_gap_ms(events, now)
     if last is None or gap is None:
         return None
     return store_mod.iso_local((to_dt(last["time"]) + timedelta(milliseconds=gap)).astimezone())

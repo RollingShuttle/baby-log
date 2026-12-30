@@ -52,6 +52,14 @@ class TestStatic(unittest.TestCase):
             self.assertIn(text, english)
             self.assertIn(f'"{text}"', src)
 
+    def test_rhythm_sleep_texts_are_the_tables_english(self):
+        # The rhythm's sleep bars (30 Dec 2026): the switch, the sub heading either way and the
+        # legend word, quoted in app.js exactly as the table has them.
+        src = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+        for key in ("trends.rhythmShowSleep", "trends.rhythmSub", "trends.rhythmSubSleep", "type.sleepLower"):
+            self.assertIn(f'"{TABLE[key]["en"]}"', src, key)
+        self.assertIn('"bl.pc.rhythm_sleep"', src)
+
     def test_bundled_into_the_exe(self):
         for f in ("build_exe.bat", "tools/update.py"):
             self.assertIn("strings.json", (ROOT / f).read_text(encoding="utf-8"), f)
@@ -102,6 +110,7 @@ const out = {
     t("3 months 1 week (99 days)"), t("1 month 2 weeks"), t("1 month 1 week"), t("2 weeks 1 day")],
   sleepTile: [t("Sleeping…"), t("Awake"), t("Last sleep"), t("Sleeping since 12:13"), t("End sleep"),
     t("Start sleep"), t("No sleep yet"), t(" sleeps"), t("Running for over six hours — forgot to stop it?")],
+  gapLine: [t("Usually every 2 h 21 m · next around 09:49"), t("Usually every 2 h 21 m · next around 09:49 (past)")],
 };
 console.log(JSON.stringify(out));
 """
@@ -145,6 +154,9 @@ class TestUnderNode(unittest.TestCase):
                                         "3个月1周（99天）", "1个月2周", "1个月1周", "2周1天"])
         self.assertEqual(got["sleepTile"], ["睡觉中…", "醒着", "上次睡觉", "12:13 开始睡觉", "结束睡觉",
                                             "开始睡觉", "还没有睡觉记录", " 次睡觉", zh("running.staleSleep")])
+        # The guess once its time has gone by was "下次约 09:49 (past)" (30 Dec 2026).
+        self.assertEqual(got["gapLine"], ["通常每 2小时21分 一次 · 下次约 09:49",
+                                          "通常每 2小时21分 一次 · 下次约 09:49（已过）"])
         self.assertEqual(got["growthLine"], " · ".join([
             zh("describe.weight").replace("{weight}", kg.replace("{n}", "5.2")),
             zh("describe.length").replace("{length}", cm.replace("{n}", "59.7")),

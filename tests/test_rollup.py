@@ -90,6 +90,9 @@ class RollupCase(unittest.TestCase):
 
 # -- the Core port ------------------------------------------------------------------------------
 
+NIGHT = "2026-12-30T23:30:00-08:00"   # half an hour after the last feed of week_of_feeds
+
+
 class TestCorePort(unittest.TestCase):
     def ev(self, type="feed", time=T1, end=None, data=None, note="", event_id="E-1"):
         return {"event_id": event_id, "type": type, "time": time, "end": end,
@@ -131,6 +134,67 @@ class TestCorePort(unittest.TestCase):
         self.assertEqual(datetime.fromisoformat(nxt).timestamp(),
                          datetime.fromisoformat("2026-09-23T17:30:00-05:00").timestamp())
         self.assertIsNone(rollup.next_feed_at(evs[:2]))
+
+    # Every call says when "now" is: left out it is the real clock, and the fixtures are dated.
+    def week_of_feeds(self, last_clock="23:00"):
+        """Seven days at 07 10 13 16 19 23 and 04 the next morning (3 h by day, 4 h into the
+        night, 5 h across it), ending with a feed at `last_clock` on 30 Dec."""
+        evs, n = [], 0
+        for day in range(23, 30):
+            for hm in ("07:00", "10:00", "13:00", "16:00", "19:00", "23:00"):
+                n += 1
+                evs.append(self.ev(time=f"2026-12-{day}T{hm}:00-08:00", event_id=f"E-{n:03d}"))
+            evs.append(self.ev(time=f"2026-12-{day + 1}T04:00:00-08:00", event_id=f"E-{n:03d}b"))
+        for hm in ("07:00", "10:00", "13:00", "16:00", "19:00", "23:00"):
+            n += 1
+            evs.append(self.ev(time=f"2026-12-30T{hm}:00-08:00", event_id=f"E-{n:03d}"))
+            if hm == last_clock:
+                break
+        return evs
+
+    def test_the_gap_is_the_one_usual_at_this_time_of_day(self):
+        # The last five gaps say 3 h at 23:00 (four by day and one into the night); the nights
+        # say 5 h, and the next feed is at 04:00 (feed_gap_ms, 30 Dec 2026).
+        evs = self.week_of_feeds("23:00")
+        self.assertEqual(rollup.usual_gap_ms(evs, "feed"), 3 * 3600 * 1000)
+        self.assertEqual(rollup.feed_gap_ms(evs, NIGHT), 5 * 3600 * 1000)
+        nxt = rollup.next_feed_at(evs, NIGHT)
+        self.assertEqual(datetime.fromisoformat(nxt).timestamp(),
+                         datetime.fromisoformat("2026-12-31T04:00:00-08:00").timestamp())
+        # ...and by day it is the day's 3 h, not the night's.
+        self.assertEqual(rollup.feed_gap_ms(self.week_of_feeds("10:00"), "2026-12-30T10:30:00-08:00"),
+                         3 * 3600 * 1000)
+
+    def test_the_time_of_day_wraps_at_midnight(self):
+        # 23:30 is an hour from 00:30, not 23 hours.
+        evs, n = [], 0
+        for day in range(25, 30):
+            for hm in ("23:30", "02:30"):
+                n += 1
+                d = day if hm == "23:30" else day + 1
+                evs.append(self.ev(time=f"2026-12-{d}T{hm}:00-08:00", event_id=f"E-{n:03d}"))
+        evs.append(self.ev(time="2026-12-30T05:30:00-08:00", event_id="E-x"))
+        evs.append(self.ev(time="2026-12-31T00:30:00-08:00", event_id="E-y"))
+        # gaps from 23:30 are 3 h; the one after 05:30 (19 h, then the 00:30 feed) is not near it
+        self.assertEqual(rollup.feed_gap_ms(evs, "2026-12-31T01:00:00-08:00"), 3 * 3600 * 1000)
+
+    def test_a_week_back_only_and_nothing_after_now(self):
+        evs = self.week_of_feeds("23:00")
+        old = [self.ev(time=f"2026-12-{d}T23:00:00-08:00", event_id=f"O-{d}") for d in (10, 12, 14, 16, 18)]
+        # A week of 1-hour gaps from 23:00 long ago changes nothing...
+        late = [self.ev(time=f"2026-12-{d}T23:59:00-08:00", event_id=f"L-{d}") for d in (10, 12, 14, 16, 18)]
+        self.assertEqual(rollup.feed_gap_ms(evs + old + late, NIGHT), 5 * 3600 * 1000)
+        # ...and a feed typed in for later is not the last one.
+        later = [self.ev(time="2026-12-31T09:00:00-08:00", event_id="F-1")]
+        self.assertEqual(rollup.feed_gap_ms(evs + later, NIGHT), 5 * 3600 * 1000)
+
+    def test_under_three_like_gaps_it_is_the_usual_gap(self):
+        evs = [self.ev(time="2026-09-23T10:00:00-05:00", event_id="E-1"),
+               self.ev(time="2026-09-23T13:00:00-05:00", event_id="E-2"),
+               self.ev(time="2026-09-23T15:00:00-05:00", event_id="E-3")]
+        self.assertEqual(rollup.feed_gap_ms(evs, "2026-09-23T16:00:00-05:00"), 2.5 * 3600 * 1000)
+        self.assertIsNone(rollup.feed_gap_ms(evs[:2], "2026-09-23T16:00:00-05:00"))
+        self.assertIsNone(rollup.feed_gap_ms([], "2026-09-23T16:00:00-05:00"))
 
     def test_ties_at_the_same_time_go_to_the_greater_id(self):
         evs = [self.ev(event_id="E-a"), self.ev(event_id="E-b")]
