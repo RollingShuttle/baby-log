@@ -11,6 +11,7 @@ cannot disagree.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 
@@ -23,8 +24,18 @@ def sources(root):
     return [p for p in files if p.is_file()]
 
 
+def mark_built(exe, started):
+    """Date the exe by when its build began, not when it was written. PyInstaller reads the code
+    at the start and writes the exe minutes later, so a file saved in between is in the folder
+    but not in the exe — and older than the exe, so it looked current. On 29 Dec 2026 an exe
+    written at 12:20:58 carried the app.js from before the 12:17 save, and Update now said "Up to
+    date" over it. Dated by the start, that file is newer and the next Update rebuilds."""
+    os.utime(exe, (started, started))
+
+
 def is_stale(exe, root):
-    """True when `exe` is missing or any file it is built from changed after it was written."""
+    """True when `exe` is missing or any file it is built from changed after its build began
+    (mark_built; an exe built before that rule, after it was written)."""
     exe = Path(exe)
     if not exe.is_file():
         return True

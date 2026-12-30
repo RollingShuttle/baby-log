@@ -427,3 +427,11 @@ six-hour stale warning. Running cards are for feeds only now. The same screensho
 in Chinese mode, fixed: `i18n.js` takes a one-letter template when every placeholder is a whole
 number (`WHOLE` = m h d w, `(\d+)`), so "45 m" → 45分 and "Sleep 38 m" → 睡了 38分; the singular
 ages (`age.monthsWeek` "{m} months {w} week" etc.); `now.sleepsWord` for the totals' "3 sleeps".
+
+**30 Dec 2026 — an Update that built the old code.** The owner asked for the sleep tile again: the
+running exe (written 12:20:58 on 29 Dec, started a second later) served the 27 Dec `app.js`
+byte for byte, although `static/app.js` had been saved at 12:17:25 — Update now was clicked while
+the tile was being written, PyInstaller read the code at its start, and the exe, written last,
+was newer than every source, so `bundle.is_stale` said current for good. `bundle.mark_built`
+dates the exe by when its build began (`tools/update.py` and `build_exe.bat` both call it), so a
+file saved during a build is newer than the exe and the next Update rebuilds.

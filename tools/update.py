@@ -147,6 +147,7 @@ def rebuild():
         print("  could not install the build tool:")
         print("  " + out.strip()[:600])
         return False
+    started = time.time()          # before PyInstaller reads a file: see bundle.mark_built
     ok, out = run([
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed", "--onefile",
         "--name", "Baby Log",
@@ -164,6 +165,8 @@ def rebuild():
         print("  the build failed:")
         print("  " + out.strip()[-900:].replace("\n", "\n  "))
         return False
+    if EXE.exists():
+        bundle.mark_built(EXE, started)
     print(f"  built {EXE.name}")
     return True
 

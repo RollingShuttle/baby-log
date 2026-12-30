@@ -240,6 +240,21 @@ class TestTheBuildMatchesBuildExeBat(unittest.TestCase):
         self.assertIn('"IMAGENAME eq Baby Log.exe"', src)
         self.assertIn('"/IM", "Baby Log.exe"', src)
 
+    def test_both_date_the_exe_by_when_the_build_began(self):
+        """A file saved while PyInstaller ran is in the folder but not in the exe; dated by the
+        start, the exe reads as older than it, so the next Update rebuilds (29 Dec 2026)."""
+        bat = (ROOT / "build_exe.bat").read_text(encoding="utf-8")
+        self.assertLess(bat.index("BUILD_STARTED="), bat.index("python -m PyInstaller"))
+        self.assertIn("bundle.mark_built(", bat[bat.index("python -m PyInstaller"):])
+        tick = iter([1234.5, 9999.0])
+        with mock.patch.object(update, "run", fake_run({})), \
+             mock.patch.object(update.time, "time", lambda: next(tick)), \
+             mock.patch.object(update, "EXE", ROOT / "tools" / "update.py"), \
+             mock.patch.object(update.bundle, "mark_built") as marked, \
+             mock.patch("builtins.print"):
+            self.assertTrue(update.rebuild())
+        marked.assert_called_once_with(ROOT / "tools" / "update.py", 1234.5)
+
     def test_it_builds_beside_config_not_into_dist(self):
         """The app reads config.yaml and data/ from the folder it sits in."""
         self.assertIn("--distpath", (ROOT / "tools" / "update.py").read_text(encoding="utf-8"))

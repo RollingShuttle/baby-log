@@ -10,6 +10,10 @@ cd /d "%~dp0"
 python -m pip install --quiet --disable-pip-version-check pyinstaller
 if errorlevel 1 goto :fail
 
+REM The exe is dated by when the build began (bundle.mark_built), so a file saved while it runs
+REM still reads as newer than the exe and Update now rebuilds it.
+for /f %%t in ('python -c "import time; print(time.time())"') do set "BUILD_STARTED=%%t"
+
 python -m PyInstaller --noconfirm --clean --windowed --onefile ^
   --name "Baby Log" ^
   --icon "%~dp0icon.ico" ^
@@ -22,6 +26,7 @@ python -m PyInstaller --noconfirm --clean --windowed --onefile ^
   --specpath "%~dp0build" ^
   launch.py
 if errorlevel 1 goto :fail
+python -c "import sys, bundle; bundle.mark_built(sys.argv[1], float(sys.argv[2]))" "%~dp0Baby Log.exe" %BUILD_STARTED%
 
 echo.
 echo Built: "Baby Log.exe"

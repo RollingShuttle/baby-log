@@ -52,6 +52,17 @@ class TestIsStale(unittest.TestCase):
                 self.assertTrue(bundle.is_stale(self.exe, self.root))
                 os.utime(self.root / rel, (1000, 1000))
 
+    def test_a_file_saved_during_the_build_makes_it_stale(self):
+        # Build begins at 1500, app.js is saved at 1800, the exe is written at 2000 without it.
+        os.utime(self.root / "static" / "app.js", (1800, 1800))
+        self.assertFalse(bundle.is_stale(self.exe, self.root))      # the 29 Dec 2026 blind spot
+        bundle.mark_built(self.exe, 1500)
+        self.assertTrue(bundle.is_stale(self.exe, self.root))
+
+    def test_a_build_nothing_changed_during_stays_current(self):
+        bundle.mark_built(self.exe, 1500)
+        self.assertFalse(bundle.is_stale(self.exe, self.root))
+
     def test_files_the_exe_does_not_carry_do_not_count(self):
         for rel in ("docs/index.html", "tools/update.py"):
             os.utime(self.root / rel, (3000, 3000))
