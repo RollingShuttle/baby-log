@@ -115,7 +115,10 @@ def _spawn_updater():
         return False, f"{script} is missing"
     flags = 0x00000010 if os.name == "nt" else 0   # CREATE_NEW_CONSOLE
     try:
-        subprocess.Popen([python, str(script), "--relaunch"], cwd=str(REPO_DIR), creationflags=flags)
+        # Without this app's PyInstaller variables (bundle.fresh_env), or the exe it rebuilds and
+        # reopens would run from this copy's unpacked folder and serve the old page.
+        subprocess.Popen([python, str(script), "--relaunch"], cwd=str(REPO_DIR), creationflags=flags,
+                         env=bundle.fresh_env())
     except OSError as e:
         return False, str(e)
     return True, ""

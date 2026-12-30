@@ -178,7 +178,17 @@ def start_app():
         os.startfile(str(EXE))
 
 
+def forget_frozen_parent():
+    """Started by the app's Update now, this process inherits the app's PyInstaller variables;
+    the exe it reopens would take them for its own and run from the old copy's folder
+    (bundle.fresh_env). They go before anything is started. An app built before 30 Dec 2026
+    passes them on, so this side has to drop them too."""
+    for key in set(os.environ) - set(bundle.fresh_env()):
+        del os.environ[key]
+
+
 def main(relaunch=False):
+    forget_frozen_parent()
     print("Baby Log — update")
     print("=" * 46)
 

@@ -182,6 +182,20 @@ class TestTheOrderOfOperations(unittest.TestCase):
         installed.assert_called_once()
 
 
+class TestTheReopenedAppUnpacksAfresh(unittest.TestCase):
+    """The app's Update now hands this its PyInstaller variables; the rebuilt exe must not see
+    them, or it runs from the old copy's folder and shows the old page (30 Dec 2026)."""
+
+    def test_they_are_gone_before_anything_runs(self):
+        noted = {"_PYI_ARCHIVE_FILE": str(update.EXE), "_PYI_APPLICATION_HOME_DIR": "C:\\T\\_MEI1"}
+        with mock.patch.dict(update.os.environ, noted), \
+             mock.patch.object(update, "check_repo", return_value=False), \
+             mock.patch("builtins.print"):
+            self.assertEqual(update.main(), 1)
+            self.assertFalse([k for k in update.os.environ if k.upper().startswith("_PYI_")])
+            self.assertIn("PATH", {k.upper() for k in update.os.environ})
+
+
 class TestTheShortcutStep(unittest.TestCase):
     """It runs a script by path, so moving that script would break it — quietly, because the
     update is finished by then and the icon it leaves behind still opens the old build."""

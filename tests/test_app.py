@@ -1409,6 +1409,17 @@ class TestUpdateAndLanguage(AppCase):
         self.assertEqual(r.status_code, 200)
         spawn.assert_called_once()
 
+    def test_the_updater_does_not_inherit_pyinstallers_notes(self):
+        # The exe it rebuilds and reopens would take them for its own and serve the old page.
+        with mock.patch.dict(os.environ, {"_PYI_ARCHIVE_FILE": "E:\\Baby Log.exe",
+                                          "_PYI_APPLICATION_HOME_DIR": "C:\\T\\_MEI1"}), \
+             mock.patch.object(app_mod.shutil, "which", return_value="python"), \
+             mock.patch.object(app_mod.subprocess, "Popen") as popen:
+            self.assertEqual(app_mod._spawn_updater(), (True, ""))
+        env = popen.call_args.kwargs["env"]
+        self.assertFalse([k for k in env if k.upper().startswith("_PYI_")])
+        self.assertIn("PATH", {k.upper() for k in env})
+
     def test_run_reports_a_missing_python(self):
         with mock.patch.object(app_mod, "_spawn_updater", return_value=(False, "Python is not on PATH")):
             r = self.c.post("/api/update/run", json={})

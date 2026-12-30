@@ -428,13 +428,18 @@ in Chinese mode, fixed: `i18n.js` takes a one-letter template when every placeho
 number (`WHOLE` = m h d w, `(\d+)`), so "45 m" → 45分 and "Sleep 38 m" → 睡了 38分; the singular
 ages (`age.monthsWeek` "{m} months {w} week" etc.); `now.sleepsWord` for the totals' "3 sleeps".
 
-**30 Dec 2026 — an Update that built the old code.** The owner asked for the sleep tile again: the
-running exe (written 12:20:58 on 29 Dec, started a second later) served the 27 Dec `app.js`
-byte for byte, although `static/app.js` had been saved at 12:17:25 — Update now was clicked while
-the tile was being written, PyInstaller read the code at its start, and the exe, written last,
-was newer than every source, so `bundle.is_stale` said current for good. `bundle.mark_built`
-dates the exe by when its build began (`tools/update.py` and `build_exe.bat` both call it), so a
-file saved during a build is newer than the exe and the next Update rebuilds.
+**30 Dec 2026 — the reopened app ran from the old copy's folder.** Twice (29 and 30 Dec) Update
+now rebuilt the exe correctly and the window still showed the old page. The app starts the
+updater, which inherits PyInstaller's notes to the app's onefile child (`_PYI_ARCHIVE_FILE`,
+`_PYI_APPLICATION_HOME_DIR`); `taskkill /F` leaves the old copy's `_MEI…` folder behind; the
+reopened exe finds `_PYI_ARCHIVE_FILE` naming its own path, takes itself for that child, skips
+unpacking and runs from the old folder — new Python from its own archive, old `static/`. Shown by
+the running process's DLLs (all from the 08:11 folder) and by a probe exe in a sandbox.
+`bundle.fresh_env()` drops `_PYI_*`: `app._spawn_updater` passes it, and `update.main` clears
+them from its own environment first (an app built earlier still passes them on). I first blamed a
+build reading the code mid-edit; `bundle.mark_built` (the exe dated by its build's start) came of
+that and stays, as the gap is real if narrow. Check the exe's contents
+(`PyInstaller.archive.readers.CArchiveReader`) before concluding a build is stale.
 
 **30 Dec 2026, later — sleep in the 24-hour rhythm.** The owner wanted a sleep trend that can be
 shown or not, and chose the rhythm over a switch on *Sleep per day*. A sleep is a thin indigo bar
